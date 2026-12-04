@@ -52,8 +52,9 @@ Decisiones de operador, no de código, fuera de las iteraciones: el drenaje de l
 colas de proposals (la herramienta ya existe desde #473), el costo del gate
 (medición ya registrada), la cantidad de MCPs activos. Ventanas con fecha que no
 se tocan antes de cerrar: Graph Assist (día 0 nuevo cuando el arreglo de frescura esté
-deployado en Mac y CT, lectura a los 14 días; ver su entrada), ADR-060 Wave 1, y el kill
-criterion de adapters el 2026-11-11. La ventana de loop engineering ya cerró.
+deployado en Mac y CT, lectura a los 14 días; ver su entrada), ADR-060 Wave 1, el kill
+criterion de adapters el 2026-11-11, y la sombra de `lh unit status` (abierta el
+2026-12-03; ver su entrada en MEDIA). La ventana de loop engineering ya cerró.
 
 ---
 
@@ -333,6 +334,15 @@ desde `:367-369` cuando el step 3 insertó los helpers de merge arriba de la cla
 **Acción:** que el token layer juzgue las palabras después de quitar comillas y escapes, como hace git, y un test por grafía (comillas simples, dobles, barra invertida, flag abreviado) en ambas direcciones. Revisar las demás reglas de flags con la misma probe.
 
 ## Open — Prioridad MEDIA
+
+### `lh unit status` en sombra: switch y kill criteria (etapa 1)
+
+**Diseño:** [`designs/2026-12-03-unit-receipt-and-supervisor-design.md`](designs/2026-12-03-unit-receipt-and-supervisor-design.md). Shipped en 0.96.0 (#605), instalado en la Mac y en el CT. La ventana de sombra abrió el **2026-12-03** (dotfiles `a54e32d`): el skill `orchestrate` corre `lh unit status` en §5 al lado de la medición manual, que sigue decidiendo, y el cierre de §6 registra el par `manual | receipt` por unidad.
+
+- **Switch:** después de 10 unidades en sombra sin desacuerdo en `finished` (el recibo dice `finished` y la medición manual no), un PR de dotfiles reemplaza el bloque manual de §5 por la llamada. Un solo desacuerdo en `finished` frena el switch y va a fix. Contar también las unidades donde el recibo atrapó algo que la medición manual se perdió.
+- **Adopción, 4 semanas después del switch:** denominador = workers que llegaron a `idle`/`done` en sesiones orquestadoras; numerador = llamadas a `lh unit status` para esa unidad antes de su reporte de cierre; ambos contados en los transcripts exportados. Por debajo de 80%, revertir el PR del switch y conservar el CLI solo si otro lo llama.
+- **Riesgo conocido:** no hay muestra viva del banner de límite; las variantes salen de los binarios (`herdr-evidence.md` §3). La primera unidad cortada de verdad se captura y reemplaza esa sección. La etapa 2 (supervisor) no arranca antes del switch.
+- **Menores diferidos del review final:** paths `./x` o abreviados en reportes como falso "unchanged path"; archivos de la raíz nunca reclamados; `json.loads` sin guarda sobre gh/herdr; el error "not a git work tree" a stdout con `--json`; PR mergeado más commits posteriores lee `finished`; `PermissionError` en `_run` escapa.
 
 ---
 
