@@ -92,5 +92,9 @@ def register_commands() -> None:
 
     cli.add_command(repo, "repo")
 
+    from lazy_harness.cli.unit_cmd import unit
+
+    cli.add_command(unit, "unit")
+
 
 register_commands()
