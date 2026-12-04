@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.96.0](https://github.com/lazynet/lazy-harness/compare/v0.95.1...v0.96.0) (2026-12-04)
+
+
+### Features
+
+* **units:** add lh unit status to measure orchestrated units ([#605](https://github.com/lazynet/lazy-harness/issues/605)) ([de044d1](https://github.com/lazynet/lazy-harness/commit/de044d1b1fbc1c001201474adfb1bb9d0f580407))
+
+
+### Documentation
+
+* document --base and the shipped receipt shape of lh unit status ([e177a43](https://github.com/lazynet/lazy-harness/commit/e177a4389432fa94f86e7dc736addee65a311af4))
+* **specs:** design unit receipts and an unattended supervisor ([a56c161](https://github.com/lazynet/lazy-harness/commit/a56c16178b65ebb1f1db905694921550650c8169))
+* **specs:** plan lh unit status stage 1 ([a183036](https://github.com/lazynet/lazy-harness/commit/a1830360e07bc516b5fa84d370bcb7e248552672))
+
 ## [0.95.1](https://github.com/lazynet/lazy-harness/compare/v0.95.0...v0.95.1) (2026-11-17)
 
 
