@@ -8,10 +8,17 @@ Shapes probed in specs/designs/herdr-evidence.md.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
-from lazy_harness.units.receipt import Check, GitFacts, PrFacts
+from lazy_harness.units.receipt import Check, GitFacts, PaneFacts, PrFacts, ReportFacts
+
+# herdr 0.9.5, probed 2026-12-03 (specs/designs/herdr-evidence.md §2-§3). The
+# banner text comes from a 2026-09-16 pane read: no live sample was on disk.
+LIMIT_BANNER = "hit your session limit"
+PROMPT_MARKER = "❯ "
+PANE_LINES = 200
 
 _NO_REQUIRED = "no required checks reported"
 _NO_CHECKS = "no checks reported"
@@ -97,3 +104,58 @@ def measure_pr(worktree: Path, branch: str) -> PrFacts:
         checks_scope="required" if scope == "required" else "all",
         error=error,
     )
+
+
+def banner_is_latest(pane_text: str) -> bool:
+    banner_at = prompt_at = -1
+    for i, line in enumerate(pane_text.splitlines()):
+        if LIMIT_BANNER in line.lower():
+            banner_at = i
+        stripped = line.strip()
+        if stripped.startswith(PROMPT_MARKER.strip()) and stripped[1:].strip():
+            prompt_at = i
+    return banner_at > prompt_at
+
+
+def measure_pane(target: str) -> PaneFacts:
+    code, out, err = _run(["herdr", "agent", "get", target], Path.cwd())
+    if code != 0:
+        return PaneFacts(None, None, _herdr_error(out, err, code))
+    status = json.loads(out)["result"]["agent"]["agent_status"]
+    code, text, err = _run(
+        [
+            "herdr",
+            "agent",
+            "read",
+            target,
+            "--source",
+            "recent-unwrapped",
+            "--lines",
+            str(PANE_LINES),
+        ],
+        Path.cwd(),
+    )
+    if code != 0:
+        return PaneFacts(status, None, _herdr_error(text, err, code))
+    return PaneFacts(status, banner_is_latest(text), None)
+
+
+def _herdr_error(out: str, err: str, code: int) -> str:
+    try:
+        return str(json.loads(out)["error"]["code"])
+    except (ValueError, KeyError, TypeError):
+        return err.strip() or f"herdr exited {code}"
+
+
+_URL = re.compile(r"\w+://\S+")
+_PATH = re.compile(r"(?<![\w./-])((?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,6})(?::\d+)*(?![\w/])")
+
+
+def claimed_paths(report_text: str) -> frozenset[str]:
+    return frozenset(_PATH.findall(_URL.sub(" ", report_text)))
+
+
+def measure_report(path: Path) -> ReportFacts:
+    if not path.is_file():
+        return ReportFacts(exists=False, claimed_paths=frozenset())
+    return ReportFacts(exists=True, claimed_paths=claimed_paths(path.read_text(errors="replace")))
