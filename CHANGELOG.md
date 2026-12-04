@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.96.1](https://github.com/lazynet/lazy-harness/compare/v0.96.0...v0.96.1) (2026-12-04)
+
+
+### Documentation
+
+* **backlog:** open the lh unit status shadow window ([83aa74b](https://github.com/lazynet/lazy-harness/commit/83aa74b6288a95f3d0da3ee1126e7b40c5dd7096))
+
 ## [0.96.0](https://github.com/lazynet/lazy-harness/compare/v0.95.1...v0.96.0) (2026-12-04)
 
 
