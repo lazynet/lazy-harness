@@ -987,7 +987,9 @@ lh unit status --worktree .worktrees/feat-x --expect pr \
 ```
 
 `--expect` names the deliverable the unit was asked for: `report`, `commit` or
-`pr`. The verdict is evaluated in this order, first match wins:
+`pr`. Commits and changed paths are measured against `--base` (default
+`main`), the branch the unit was cut from. The verdict is evaluated in this
+order, first match wins:
 
 | Verdict | Meaning |
 |---|---|

@@ -131,9 +131,12 @@ report file.
 
 ### Receipt (JSON)
 
+As shipped, `--json` nests the facts under `git`, `pr`, `pane` and `report`,
+next to `verdict`, `reasons` and `expect`.
+
 | Field | Source |
 |---|---|
-| `branch`, `base` | `git -C <wt> rev-parse --abbrev-ref HEAD` |
+| `branch` | `git -C <wt> rev-parse --abbrev-ref HEAD`; `--base` is an input, not echoed |
 | `commits` | `git rev-list --count <base>..HEAD` |
 | `changed_paths` | `git diff --name-only <base>..HEAD` |
 | `uncommitted` | `git status --porcelain` line count |
@@ -169,7 +172,7 @@ Evaluated in this order; the first rule that matches wins:
 5. `incomplete` — anything else; `reasons` names each failed rule.
 
 Without `--pane`, rules 1–3 cannot be evaluated: the receipt records
-`pane: "not_checked"` and the verdict is at best `incomplete` with that reason.
+`"pane": {"checked": false}` and the verdict is at best `incomplete` with that reason.
 An unchecked signal is never read as clean, which is exactly the 2026-09-16
 case (a limit-cut unit can still have commits and a PR). Until the `hc`
 backend exists, units on the desktop app cannot reach `finished`; that is the
