@@ -382,3 +382,14 @@ def test_draft_pr_is_measured_as_draft(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     _fake_run(monkeypatch, respond)
     assert measure_pr(tmp_path, "feat/x").draft is True
+
+
+def test_relative_worktree_path_is_measured(
+    unit_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _commit(unit_repo, "src/a.py")
+    monkeypatch.chdir(unit_repo.parent)
+
+    facts = measure_git(Path(unit_repo.name))
+
+    assert facts.error is None and facts.commits == 1

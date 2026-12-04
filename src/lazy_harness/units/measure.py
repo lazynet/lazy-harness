@@ -37,7 +37,9 @@ def _run(args: list[str], cwd: Path) -> tuple[int, str, str]:
 
 
 def _git(worktree: Path, *args: str) -> tuple[int, str, str]:
-    return _run(["git", "-C", str(worktree), *args], worktree)
+    # Absolute, because `-C` and `cwd` would otherwise both apply a relative path.
+    root = worktree.resolve()
+    return _run(["git", "-C", str(root), *args], root)
 
 
 def _is_pushed(worktree: Path, branch: str) -> bool:
