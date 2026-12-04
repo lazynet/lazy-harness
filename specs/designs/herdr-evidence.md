@@ -41,23 +41,31 @@ Exit 0, JSON on stdout:
 
 A non-empty `❯ ` line is the marker that a newer prompt was submitted.
 
-## 3. Session-limit banner
+## 3. Limit banners
 
-**No live sample was available.** All transcripts under `~/.claude-lazy` and
-`~/.claude-flex` were searched for API error messages containing "limit": the
-only one is `Login reached its time limit · Please run /login` (×3), a
-different condition. The 2026-09-16 transcripts that held real cuts are not
-on disk any more.
+**No live pane sample was available.** All transcripts under `~/.claude-lazy`
+and `~/.claude-flex` were searched for API error messages containing "limit":
+the only one is `Login reached its time limit · Please run /login` (×3), a
+different condition.
 
-The one verbatim record is the memory note written from a real pane read on
-2026-09-16: the cut workers showed `You've hit your session limit`. The
-implementation matches the substring `hit your session limit` (case-
-insensitive), and records the source as this note. If a real banner differs,
-`cut` is not detected, and a cut unit whose git and PR evidence happen to be
-complete would read `finished` — the residual risk of shipping without a live
-sample. The shadow period (design §Rollout) compares every receipt against a
-manual read of the pane, which is where a mismatch would surface. Update this
-section with the first real sample.
+The strings come from the installed binaries instead (`strings`, 2026-12-03):
+
+- Claude Code 2.1.336: `You've hit your ${name}` and `You've hit your ${name}.
+  It resets ${time}.`, with limit names including `5-hour limit`, `session`,
+  `weekly limit`, `weekly`; also `You've hit your fast limit` and
+  `You've hit your channel's monthly spend limit.` A memory note from a real
+  2026-09-16 pane read recorded `You've hit your session limit`.
+- Codex: `hit your usage limit.` and `hit your usage limit for …`.
+
+The implementation matches `you'?ve hit your|hit your usage limit`,
+case-insensitive, on any line. A false `cut` is safe; a missed banner reads
+`finished`.
+
+The binary also carries a limit menu (`Stop and wait for limit to reset`,
+`Upgrade your plan`) rendered as a select list whose cursor line starts with
+`❯ 1.`. A numbered `❯ N.` line is not a submitted prompt. **Open:** whether
+herdr reports that menu as `blocked` or `idle` is unverified without a live
+sample. Replace this section with the first real pane capture.
 
 ## 4. `gh pr checks <n> --json bucket,name,state`
 

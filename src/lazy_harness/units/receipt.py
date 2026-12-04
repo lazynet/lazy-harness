@@ -50,6 +50,7 @@ class PrFacts:
     checks: tuple[Check, ...]
     checks_scope: Literal["required", "all"]
     error: str | None
+    draft: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,8 @@ def _pr_reasons(pr: PrFacts | None) -> list[str]:
     reasons: list[str] = []
     if pr.state not in ("OPEN", "MERGED"):
         reasons.append(f"PR {pr.state}")
+    if pr.draft:
+        reasons.append("PR is draft")
     if not pr.checks:
         reasons.append("PR has no checks")
     reasons.extend(f"check {c.name}: {c.bucket}" for c in pr.checks if c.bucket != "pass")
@@ -104,6 +107,8 @@ def decide(
         reasons.append(f"herdr: {pane.error}")
     elif pane.limit_banner_latest is None:
         reasons.append("pane not checked")
+    elif pane.agent_status not in ("idle", "done"):
+        reasons.append(f"agent status {pane.agent_status}")
 
     if not report.exists:
         reasons.append("report missing")

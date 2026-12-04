@@ -169,3 +169,20 @@ def test_report_expect_may_name_files_it_only_read() -> None:
         *_facts(expect=Expect.REPORT, commits=0, changed=set(), claimed={"src/a.py"}, pr=None)
     )
     assert v is Verdict.FINISHED
+
+
+def test_unknown_agent_status_is_never_finished() -> None:
+    v, r = decide(*_facts(agent_status="unknown"))
+    assert v is Verdict.INCOMPLETE and "agent status unknown" in r
+
+
+def test_idle_agent_can_finish() -> None:
+    assert decide(*_facts(agent_status="idle"))[0] is Verdict.FINISHED
+
+
+def test_draft_pr_is_not_finished() -> None:
+    expect, git, pr, pane, report = _facts()
+    assert pr is not None
+    draft = PrFacts(pr.number, pr.state, pr.url, pr.checks, pr.checks_scope, pr.error, draft=True)
+    v, r = decide(expect, git, draft, pane, report)
+    assert v is Verdict.INCOMPLETE and "PR is draft" in r

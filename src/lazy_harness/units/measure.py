@@ -14,10 +14,14 @@ from pathlib import Path
 
 from lazy_harness.units.receipt import Check, GitFacts, PaneFacts, PrFacts, ReportFacts
 
-# herdr 0.9.5, probed 2026-12-03 (specs/designs/herdr-evidence.md §2-§3). The
-# banner text comes from a 2026-09-16 pane read: no live sample was on disk.
-LIMIT_BANNER = "hit your session limit"
+# herdr 0.9.5 and Claude Code 2.1.336 / Codex, probed 2026-12-03
+# (specs/designs/herdr-evidence.md §2-§3). Claude Code renders "You've hit your
+# <limit name>" for every limit (session, 5-hour, weekly, Opus, fast, spend);
+# Codex renders "hit your usage limit". A false `cut` is safe, a missed one is not.
+LIMIT_BANNER = re.compile(r"you'?ve hit your|hit your usage limit", re.IGNORECASE)
 PROMPT_MARKER = "❯ "
+# The limit menu's cursor line ("❯ 1. Stop and wait…") is not a submitted prompt.
+_MENU_ITEM = re.compile(r"❯ \d+\.")
 PANE_LINES = 200
 
 _NO_REQUIRED = "no required checks reported"
@@ -44,17 +48,32 @@ def _is_pushed(worktree: Path, branch: str) -> bool:
     return False
 
 
+def _not_a_work_tree(error: str) -> GitFacts:
+    return GitFacts("", 0, frozenset(), 0, False, error)
+
+
 def measure_git(worktree: Path, base: str = "main") -> GitFacts:
+    code, top, err = _git(worktree, "rev-parse", "--show-toplevel")
+    if code != 0:
+        return _not_a_work_tree(err.strip() or "git rev-parse failed")
+    # A plain directory nested in some checkout would otherwise be measured as
+    # that checkout: the receipt must describe the unit's own worktree.
+    if Path(top.strip()).resolve() != worktree.resolve():
+        return _not_a_work_tree(f"not the top of a git work tree (top is {top.strip()})")
     code, out, err = _git(worktree, "rev-parse", "--abbrev-ref", "HEAD")
     if code != 0:
-        return GitFacts("", 0, frozenset(), 0, False, err.strip() or "git rev-parse failed")
+        return _not_a_work_tree(err.strip() or "git rev-parse failed")
     branch = out.strip()
 
     code, count, err = _git(worktree, "rev-list", "--count", f"{base}..HEAD")
     if code != 0:
         return GitFacts(branch, 0, frozenset(), 0, False, err.strip())
-    _, names, _ = _git(worktree, "diff", "--name-only", f"{base}...HEAD")
-    _, status, _ = _git(worktree, "status", "--porcelain")
+    code, names, err = _git(worktree, "diff", "--name-only", f"{base}...HEAD")
+    if code != 0:
+        return GitFacts(branch, 0, frozenset(), 0, False, err.strip() or "git diff failed")
+    code, status, err = _git(worktree, "status", "--porcelain")
+    if code != 0:
+        return GitFacts(branch, 0, frozenset(), 0, False, err.strip() or "git status failed")
 
     return GitFacts(
         branch=branch,
@@ -86,7 +105,17 @@ def _checks(worktree: Path, number: int) -> tuple[tuple[Check, ...], str, str | 
 
 def measure_pr(worktree: Path, branch: str) -> PrFacts:
     code, out, err = _run(
-        ["gh", "pr", "list", "--head", branch, "--state", "all", "--json", "number,state,url"],
+        [
+            "gh",
+            "pr",
+            "list",
+            "--head",
+            branch,
+            "--state",
+            "all",
+            "--json",
+            "number,state,url,isDraft",
+        ],
         worktree,
     )
     if code != 0:
@@ -103,16 +132,17 @@ def measure_pr(worktree: Path, branch: str) -> PrFacts:
         checks=checks,
         checks_scope="required" if scope == "required" else "all",
         error=error,
+        draft=bool(pr.get("isDraft", False)),
     )
 
 
 def banner_is_latest(pane_text: str) -> bool:
     banner_at = prompt_at = -1
     for i, line in enumerate(pane_text.splitlines()):
-        if LIMIT_BANNER in line.lower():
+        if LIMIT_BANNER.search(line):
             banner_at = i
-        stripped = line.strip()
-        if stripped.startswith(PROMPT_MARKER.strip()) and stripped[1:].strip():
+        is_prompt = line.startswith(PROMPT_MARKER) and line[len(PROMPT_MARKER) :].strip()
+        if is_prompt and not _MENU_ITEM.match(line):
             prompt_at = i
     return banner_at > prompt_at
 
@@ -151,11 +181,18 @@ _URL = re.compile(r"\w+://\S+")
 _PATH = re.compile(r"(?<![\w./-])((?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,6})(?::\d+)*(?![\w/])")
 
 
-def claimed_paths(report_text: str) -> frozenset[str]:
-    return frozenset(_PATH.findall(_URL.sub(" ", report_text)))
+def claimed_paths(report_text: str, root: Path | None = None) -> frozenset[str]:
+    text = _URL.sub(" ", report_text)
+    if root is not None:
+        # Absolute paths under the worktree become repo-relative, so the rule
+        # still applies to the report style agents use most.
+        text = text.replace(f"{root.resolve()}/", " ").replace(f"{root}/", " ")
+    return frozenset(_PATH.findall(text))
 
 
-def measure_report(path: Path) -> ReportFacts:
+def measure_report(path: Path, root: Path | None = None) -> ReportFacts:
     if not path.is_file():
         return ReportFacts(exists=False, claimed_paths=frozenset())
-    return ReportFacts(exists=True, claimed_paths=claimed_paths(path.read_text(errors="replace")))
+    return ReportFacts(
+        exists=True, claimed_paths=claimed_paths(path.read_text(errors="replace"), root)
+    )

@@ -288,3 +288,97 @@ def test_report_present(tmp_path: Path) -> None:
     report = tmp_path / "report.md"
     report.write_text("Edited `src/a.py`.\n")
     assert measure_report(report).claimed_paths == frozenset({"src/a.py"})
+
+
+# --- final-review fixes -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "banner",
+    [
+        "You've hit your session limit · resets 7pm",
+        "You've hit your weekly limit · resets 3pm",
+        "You've hit your 5-hour limit",
+        "You've hit your Opus limit",
+        "You've hit your fast limit",
+        "You've hit your limit. It resets 9pm.",
+        "■ You've hit your usage limit. Try again later.",
+    ],
+)
+def test_every_limit_banner_variant_is_detected(banner: str) -> None:
+    assert banner_is_latest(f"❯ do the task\n⏺ working\n{banner}\n❯ ") is True
+
+
+def test_limit_menu_cursor_is_not_a_new_prompt() -> None:
+    text = "\n".join(
+        [
+            "❯ do the task",
+            "You've hit your weekly limit",
+            "  ❯ 1. Stop and wait for limit to reset",
+            "    2. Upgrade your plan",
+        ]
+    )
+    assert banner_is_latest(text) is True
+
+
+def test_numbered_menu_at_column_zero_is_not_a_new_prompt() -> None:
+    assert (
+        banner_is_latest("❯ go\nYou've hit your limit\n❯ 1. Stop and wait for limit to reset")
+        is True
+    )
+
+
+def _git_failing(failing: str) -> Responder:
+    def respond(args: list[str]) -> tuple[int, str, str]:
+        sub = args[3]
+        if sub == failing:
+            return 128, "", "fatal: .git/index: index file smaller than expected"
+        if sub == "rev-parse" and "--show-toplevel" in args:
+            return 0, f"{args[2]}\n", ""
+        if sub == "rev-parse":
+            return 0, "feat/x\n", ""
+        if sub == "rev-list":
+            return 0, "1\n", ""
+        return 0, "", ""
+
+    return respond
+
+
+@pytest.mark.parametrize("failing", ["diff", "status"])
+def test_failing_git_probe_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failing: str
+) -> None:
+    _fake_run(monkeypatch, _git_failing(failing))
+    facts = measure_git(tmp_path)
+    assert facts.error is not None and "index file smaller" in facts.error
+
+
+def test_directory_inside_another_repo_is_not_a_work_tree(unit_repo: Path) -> None:
+    nested = unit_repo / "notes"
+    nested.mkdir()
+    facts = measure_git(nested)
+    assert facts.error is not None and "not the top of a git work tree" in facts.error
+
+
+def test_absolute_paths_under_the_worktree_are_claimed(tmp_path: Path) -> None:
+    text = f"Edited {tmp_path}/src/a.py and /elsewhere/src/b.py"
+    assert claimed_paths(text, root=tmp_path) == frozenset({"src/a.py"})
+
+
+def test_report_strips_its_worktree_prefix(tmp_path: Path) -> None:
+    report = tmp_path / "report.md"
+    report.write_text(f"Edited `{tmp_path}/src/a.py`.\n")
+    assert measure_report(report, root=tmp_path).claimed_paths == frozenset({"src/a.py"})
+
+
+def test_draft_pr_is_measured_as_draft(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    prs = json.dumps([{"number": 7, "state": "OPEN", "url": "u7", "isDraft": True}])
+
+    def respond(args: list[str]) -> tuple[int, str, str]:
+        if args[:3] == ["gh", "pr", "list"]:
+            assert "isDraft" in args[-1]
+            return 0, prs, ""
+        return 0, "[]", ""
+
+    _fake_run(monkeypatch, respond)
+    assert measure_pr(tmp_path, "feat/x").draft is True

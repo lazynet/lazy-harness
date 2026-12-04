@@ -35,7 +35,7 @@ def measured(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
     monkeypatch.setattr(unit_cmd, "measure_git", lambda worktree, base="main": _GIT)
     monkeypatch.setattr(unit_cmd, "measure_pr", pr)
     monkeypatch.setattr(unit_cmd, "measure_pane", pane)
-    monkeypatch.setattr(unit_cmd, "measure_report", lambda path: _REPORT)
+    monkeypatch.setattr(unit_cmd, "measure_report", lambda path, root=None: _REPORT)
     return calls
 
 

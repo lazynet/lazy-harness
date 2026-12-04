@@ -74,7 +74,7 @@ def status(
     expected = Expect(expect)
     pr = measure_pr(worktree, git.branch) if expected is Expect.PR else None
     pane_facts = measure_pane(pane) if pane else PaneFacts.not_checked()
-    report_facts = measure_report(report)
+    report_facts = measure_report(report, worktree)
     verdict, reasons = decide(expected, git, pr, pane_facts, report_facts)
 
     if as_json:

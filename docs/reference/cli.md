@@ -997,13 +997,16 @@ lh unit status --worktree .worktrees/feat-x --expect pr \
 | `finished` | every rule for the expected deliverable holds |
 | `incomplete` | anything else; `reasons` names each failed rule |
 
-`finished` needs the report file, no uncommitted edits and a checked pane; for
+`finished` needs the report file, no uncommitted edits and a checked pane whose
+agent is `idle` or `done`; for
 `commit` and `pr` also commits on the branch and no path the report names that
 the branch did not change; for `pr` also a pushed branch and an open or merged
-PR whose checks all pass (required checks when the branch declares any,
+PR, not a draft, whose checks all pass (required checks when the branch declares any,
 otherwise every check on the PR; a PR with no checks is not finished). Without
 `--pane` the verdict is never `finished`: an unchecked signal is never read as
 clean.
 
-Exits 0 only for `finished`, 1 for any other verdict or when the worktree is
-not a git work tree, 2 for a usage error.
+`--worktree` must be the top of a git work tree; a plain directory nested in
+some checkout is rejected rather than measured as that checkout. Exits 0 only
+for `finished`, 1 for any other verdict or when the worktree is not a git work
+tree, 2 for a usage error.
