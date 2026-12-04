@@ -972,3 +972,38 @@ Reads a Claude Code status payload on stdin and prints who and where the session
 ```
 
 You generally do not invoke this by hand — Claude Code calls it on every status refresh.
+
+## `lh unit`
+
+Measures one unit of orchestrated agent work — a worktree, its PR, the Herdr
+pane its agent runs in, and the report the agent wrote — and judges whether it
+finished.
+
+### `lh unit status`
+
+```bash
+lh unit status --worktree .worktrees/feat-x --expect pr \
+  --report /tmp/report-feat-x.md --pane feat-x --json
+```
+
+`--expect` names the deliverable the unit was asked for: `report`, `commit` or
+`pr`. The verdict is evaluated in this order, first match wins:
+
+| Verdict | Meaning |
+|---|---|
+| `blocked` | the agent is waiting for an answer |
+| `running` | the agent is still working; nothing else is judged |
+| `cut` | the session-limit banner is the pane's latest state |
+| `finished` | every rule for the expected deliverable holds |
+| `incomplete` | anything else; `reasons` names each failed rule |
+
+`finished` needs the report file, no uncommitted edits and a checked pane; for
+`commit` and `pr` also commits on the branch and no path the report names that
+the branch did not change; for `pr` also a pushed branch and an open or merged
+PR whose checks all pass (required checks when the branch declares any,
+otherwise every check on the PR; a PR with no checks is not finished). Without
+`--pane` the verdict is never `finished`: an unchecked signal is never read as
+clean.
+
+Exits 0 only for `finished`, 1 for any other verdict or when the worktree is
+not a git work tree, 2 for a usage error.
