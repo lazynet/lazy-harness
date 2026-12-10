@@ -919,7 +919,7 @@ Monitoring dashboard. With no subcommand, prints the overview panel. Ten subcomm
 - `lh status tokens` — token / cost breakdown across any combination of dimensions. See below.
 - `lh status costs` — legacy cost view, kept for back-compat. `--period 7d|30d|month|all`.
 - `lh status projects` — per-project session counts and last activity.
-- `lh status profiles` — per-profile config, hooks count, MCPs, auth state.
+- `lh status profiles` — per-profile config, hooks count, MCPs, auth state, each read from the files that profile's agent declares; auth is `n/a` for an agent whose login the harness cannot read (Codex).
 - `lh status hooks` — last fired hooks plus log health.
 - `lh status cron` — scheduled jobs and their last runs, through whichever scheduler backend is active.
 - `lh status queue` — compound-loop queue depth and recent worker activity.

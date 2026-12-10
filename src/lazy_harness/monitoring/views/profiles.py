@@ -10,6 +10,7 @@ from pathlib import Path
 from rich.console import RenderableType
 from rich.table import Table
 
+from lazy_harness.agents.base import AgentAdapter
 from lazy_harness.core.paths import contract_path
 from lazy_harness.monitoring.views._helpers import StatusContext
 
@@ -40,29 +41,65 @@ def _auth_email(config_dir: Path) -> str:
     return ""
 
 
-def _profile_counts(config_dir: Path) -> tuple[int, int]:
-    """Return (hook_count, mcp_count). Hooks live in settings.json; MCPs in .claude.json."""
+def _hooks_in(document: object) -> int:
+    """Handlers in a `{"hooks": {event: [group, ...]}}` document, the shape
+    both Claude Code's `settings.json` and Codex's `hooks.json` use."""
+    if not isinstance(document, dict):
+        return 0
+    events = document.get("hooks", {})
+    if not isinstance(events, dict):
+        return 0
+    count = 0
+    for groups in events.values():
+        if isinstance(groups, list):
+            count += sum(len(g.get("hooks", [])) if isinstance(g, dict) else 0 for g in groups)
+    return count
+
+
+def _profile_counts(config_dir: Path, agent: AgentAdapter | None = None) -> tuple[int, int]:
+    """Return (hook_count, mcp_count) from the files this profile's agent declares.
+
+    Hooks are read from every JSON file among the adapter's `config_targets`.
+    MCP servers come from its `mcp_config_file` when it has one, otherwise from
+    the `[mcp_servers]` table of its TOML target, where Codex keeps them.
+    """
+    import tomllib
+
+    from lazy_harness.agents.registry import get_agent
+
+    adapter = agent if agent is not None else get_agent("claude-code")
     hook_count = 0
-    settings_file = config_dir / "settings.json"
-    if settings_file.is_file():
+    toml_targets: list[Path] = []
+    for target in adapter.config_targets():
+        path = config_dir / target
+        if path.suffix == ".toml":
+            toml_targets.append(path)
+        if path.suffix != ".json" or not path.is_file():
+            continue
         try:
-            settings = json.loads(settings_file.read_text())
-            for hook_list in settings.get("hooks", {}).values():
-                if isinstance(hook_list, list):
-                    hook_count += sum(
-                        len(h.get("hooks", [])) if isinstance(h, dict) else 0 for h in hook_list
-                    )
+            hook_count += _hooks_in(json.loads(path.read_text()))
         except (json.JSONDecodeError, OSError):
             pass
 
     mcp_count = 0
-    claude_json_file = config_dir / ".claude.json"
-    if claude_json_file.is_file():
-        try:
-            claude_json = json.loads(claude_json_file.read_text())
-            mcp_count = len(claude_json.get("mcpServers", {}))
-        except (json.JSONDecodeError, OSError):
-            pass
+    mcp_file = adapter.mcp_config_file()
+    if mcp_file:
+        mcp_path = config_dir / mcp_file
+        if mcp_path.is_file():
+            try:
+                servers = json.loads(mcp_path.read_text()).get("mcpServers", {})
+                mcp_count = len(servers) if isinstance(servers, dict) else 0
+            except (json.JSONDecodeError, OSError, AttributeError):
+                pass
+    else:
+        for path in toml_targets:
+            if not path.is_file():
+                continue
+            try:
+                servers = tomllib.loads(path.read_text()).get("mcp_servers", {})
+            except (tomllib.TOMLDecodeError, OSError):
+                continue
+            mcp_count += len(servers) if isinstance(servers, dict) else 0
 
     return hook_count, mcp_count
 
@@ -76,17 +113,25 @@ def render(ctx: StatusContext) -> RenderableType:
     table.add_column("Hooks", justify="right")
     table.add_column("MCPs", justify="right")
 
+    from lazy_harness.agents.registry import agent_for_profile
+
     for p in ctx.profiles:
         label = f"{p.name} (default)" if p.is_default else p.name
+        agent = agent_for_profile(ctx.cfg, p.name)
         if not p.exists:
             status = "[red]missing[/red]"
-        elif (p.config_dir / "settings.json").is_file():
+        elif any((p.config_dir / t).is_file() for t in agent.config_targets()):
             status = "[green]configured[/green]"
         else:
             status = "[yellow]exists[/yellow]"
 
-        hooks, mcps = _profile_counts(p.config_dir)
-        email = _auth_email(p.config_dir) or "—"
+        hooks, mcps = _profile_counts(p.config_dir, agent)
+        # `None` means the harness cannot speak for this agent's login at all,
+        # which is a different answer from a login it checked and found absent.
+        if agent.credentials_file() is None:
+            email = "n/a"
+        else:
+            email = _auth_email(p.config_dir) or "—"
         table.add_row(
             label,
             contract_path(p.config_dir),
