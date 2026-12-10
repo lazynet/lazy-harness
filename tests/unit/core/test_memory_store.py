@@ -142,3 +142,19 @@ def test_store_enumeration_lists_projects_and_not_the_directories_inside_them(
         (project / "insights" / "index.md").write_text("x\n")
 
     assert store_memory_dirs(store) == sorted([shallow, deep])
+
+
+def test_a_stray_file_above_the_projects_does_not_hide_them(tmp_path: Path) -> None:
+    """Finder leaves `.DS_Store` in any directory it opens. At host or owner
+    level it must not turn that directory into the only "project" below it."""
+    from lazy_harness.core.memory_store import store_memory_dirs
+
+    store = _store(tmp_path)
+    owner = store / "memory" / "github.com" / "o"
+    project = owner / "x"
+    project.mkdir(parents=True)
+    (project / "decisions.jsonl").write_text("{}\n")
+    (owner / ".DS_Store").write_text("x")
+    (store / "memory" / "github.com" / ".DS_Store").write_text("x")
+
+    assert store_memory_dirs(store) == [project]
