@@ -111,7 +111,8 @@ directory no reader looks at.
 - **One rule for all three.** `hooks/builtins/_shared.py:session_identity_cwd`
   keeps the payload's `cwd` unless its identity is `local/`; then the first
   `cwd` the transcript recorded — where the session started — stands in, if
-  it still exists. `memory_dir` and this hook both go through it, so the
-  name, the cursor and the file mirrored describe one project.
+  it still exists. `memory_dir`, this hook and the compound loop's queued
+  task all go through it, so the name, the cursor, the file mirrored and the
+  learning's `origin:` describe one project.
 - **A cwd in another repository with a remote is kept.** Moving between two
   shared repositories is real work in the second one, not drift.
