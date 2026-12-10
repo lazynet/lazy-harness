@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.96.1](https://github.com/lazynet/lazy-harness/compare/v0.96.0...v0.96.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* key memory by the session's project when its cwd drifts, and fix the status memory/profiles views ([#607](https://github.com/lazynet/lazy-harness/issues/607)) ([0b99fa7](https://github.com/lazynet/lazy-harness/commit/0b99fa73c3166ff166341abf81b50d8eeefa63f6))
+
+
+### Documentation
+
+* **backlog:** open the lh unit status shadow window ([83aa74b](https://github.com/lazynet/lazy-harness/commit/83aa74b6288a95f3d0da3ee1126e7b40c5dd7096))
+
 ## [0.96.0](https://github.com/lazynet/lazy-harness/compare/v0.95.1...v0.96.0) (2026-12-04)
 
 
