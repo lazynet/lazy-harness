@@ -40,10 +40,15 @@ def _learnings_for_project(learnings_dir, encoded_dir: str) -> int:
     month_dir = learnings_dir / datetime.now().strftime("%Y-%m")
     if not month_dir.is_dir():
         return 0
-    origin_match = re.search(r"-repos-[^-]+-(.+)$", encoded_dir)
-    if not origin_match:
-        return 0
-    origin_name = origin_match.group(1)
+    # A store dir is named after the repository itself; only a legacy dir is
+    # the encoded checkout path the `-repos-` pattern was written for.
+    if encoded_dir.startswith("-"):
+        origin_match = re.search(r"-repos-[^-]+-(.+)$", encoded_dir)
+        if not origin_match:
+            return 0
+        origin_name = origin_match.group(1)
+    else:
+        origin_name = encoded_dir
     pattern = re.compile(rf"^origin: {re.escape(origin_name)}$", re.MULTILINE)
     count = 0
     for lf in month_dir.iterdir():

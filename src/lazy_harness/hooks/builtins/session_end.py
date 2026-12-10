@@ -160,9 +160,13 @@ def _enqueue_compound_loop(event: HookEvent) -> None:
         cwd=cwd,
         knowledge_root=knowledge_root_for(cfg),
     )
+    # Same rule as the Stop hook's enqueue: the worker names the project after
+    # this cwd, so a drifted session keeps the project it started in.
+    from lazy_harness.hooks.builtins._shared import session_identity_cwd
+
     task_file = create_task(
         queue_dir=queue_dir,
-        cwd=cwd,
+        cwd=session_identity_cwd(declared, cwd),
         session_jsonl=session_jsonl,
         session_id=session_id,
         memory_dir=memory_dir,

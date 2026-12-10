@@ -96,3 +96,28 @@ line carried only the banner.
 
 A global engram outage now quarantines one entry per five runs instead of
 blocking: the sidecar keeps them for replay, and there is no replay command.
+
+## Evolution — 2026-12-10: the session names the project, not where it ended up
+
+The project key, the cursor and the memory directory were each derived from
+the Stop payload's `cwd`. A session started in a repository and ended inside a
+scratch clone with no remote (`<repo>/.tmp/.../v901`) or in a plain parent
+directory keyed its memory as `local/<dir>`, fell back to the agent's legacy
+directory for the transcript's project, and mirrored that stale file into
+Engram from offset zero under the clone's name. The same fallback made the
+compound loop append up to 8 % of a project's entries in November to a legacy
+directory no reader looks at. Two of those sessions were traced to this
+drift; the rest of the legacy writes were counted, not traced.
+
+- **One rule for all three.** `hooks/builtins/_shared.py:session_identity_cwd`
+  keeps the payload's `cwd` unless its identity is `local/`; then the first
+  `cwd` the transcript recorded — where the session started — stands in, if
+  it still exists. `memory_dir`, this hook and the compound-loop task that
+  both enqueue paths create (Stop and SessionEnd) all go through it, so the
+  name, the cursor, the file mirrored and the learning's `origin:` describe
+  one project.
+- **Not covered.** A session that *started* in a directory with no remote
+  (the agent's own project dir included) keeps that directory's name;
+  session export and the metrics project key still read the payload's `cwd`.
+- **A cwd in another repository with a remote is kept.** Moving between two
+  shared repositories is real work in the second one, not drift.

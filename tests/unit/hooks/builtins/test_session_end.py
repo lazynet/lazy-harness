@@ -135,3 +135,59 @@ def test_never_raises_when_the_database_is_unwritable(monkeypatch, tmp_path: Pat
     monkeypatch.setattr(mod, "_loop_db_path", lambda: blocked / "m.db")
 
     mod._record_session_closed(_event({"session_id": "s1", "cwd": "/tmp"}))
+
+
+def test_a_session_that_drifted_into_a_remote_less_clone_queues_its_own_project(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """The forced enqueue names the worker's project the same way the Stop
+    hook's does: by where the session started, when it ended in a scratch
+    clone with no remote."""
+    import json
+    from unittest.mock import MagicMock
+
+    from lazy_harness.agents.base import HookEvent
+    from lazy_harness.hooks.builtins import session_end as mod
+    from lazy_harness.knowledge import compound_loop as knowledge
+
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "config.toml").write_text(
+        '[harness]\nversion = 1\n[agent]\ntype = "claude-code"\n'
+        "[compound_loop]\nenabled = true\ndebounce_seconds = 0\n"
+    )
+    monkeypatch.setenv("LH_CONFIG_DIR", str(config_dir))
+    agent_dir = tmp_path / "agent"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(agent_dir))
+
+    proj = tmp_path / "proj"
+    (proj / ".git").mkdir(parents=True)
+    (proj / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:o/proj.git\n')
+    clone = proj / ".tmp" / "v901"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    transcript = agent_dir / "projects" / "-proj" / "0197f0de-cafe-4bad-9001-000000000009.jsonl"
+    transcript.parent.mkdir(parents=True)
+    transcript.write_text(
+        json.dumps({"type": "user", "cwd": str(proj)})
+        + "\n"
+        + json.dumps({"type": "user", "cwd": str(clone)})
+        + "\n"
+    )
+
+    fake_create_task = MagicMock(return_value=Path("task-9.task"))
+    monkeypatch.setattr(knowledge, "create_task", fake_create_task)
+    monkeypatch.setattr(knowledge, "should_queue_task", lambda **_k: True)
+
+    mod._enqueue_compound_loop(
+        HookEvent(
+            event="session_end",
+            profile="",
+            session_id=transcript.stem,
+            cwd=clone,
+            transcript_path=transcript,
+        )
+    )
+
+    fake_create_task.assert_called_once()
+    assert fake_create_task.call_args.kwargs["cwd"] == proj

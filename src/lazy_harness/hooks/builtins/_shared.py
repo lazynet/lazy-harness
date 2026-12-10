@@ -223,6 +223,28 @@ def resolve_memory_dir(
     return sessions_root / ("-" + str(root).replace("/", "-").lstrip("-"))
 
 
+def session_identity_cwd(transcript: Path | None, cwd: Path) -> Path:
+    """The directory that names this session's project.
+
+    The hook payload's cwd is wherever the session ended up. When it has no
+    shared identity of its own (a scratch clone with no remote, a plain
+    parent directory) it would key memory as `local/<dir>`, which falls back
+    to the agent's legacy directory for the transcript's project and splits
+    that project's memory away from the store. The directory the session
+    started in names it instead: it is the project the transcript belongs to.
+    """
+    from lazy_harness.agents.session_paths import transcript_cwd
+    from lazy_harness.core.project_identity import LOCAL_PREFIX
+    from lazy_harness.core.project_identity import project_key as identity_key
+
+    if transcript is None or not identity_key(cwd).startswith(f"{LOCAL_PREFIX}/"):
+        return cwd
+    started = transcript_cwd(transcript)
+    if started is None or not started.is_dir():
+        return cwd
+    return started
+
+
 def memory_dir(
     transcript: Path | None,
     *,
@@ -244,6 +266,7 @@ def memory_dir(
     """
     from lazy_harness.core.memory_store import memory_dir_for
 
+    cwd = session_identity_cwd(transcript, cwd)
     legacy = resolve_memory_dir(
         transcript, agent_dir=agent_dir, sessions_subdir=sessions_subdir, cwd=cwd
     )

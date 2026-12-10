@@ -122,9 +122,13 @@ def main(event: HookEvent) -> HookDecision:
         cwd=cwd,
         knowledge_root=knowledge_root_for(cfg),
     )
+    # The worker names the entries' project and the learning's `origin:` after
+    # this cwd, so it follows the same rule as the memory dir above.
+    from lazy_harness.hooks.builtins._shared import session_identity_cwd
+
     task_file = create_task(
         queue_dir=queue_dir,
-        cwd=cwd,
+        cwd=session_identity_cwd(declared, cwd),
         session_jsonl=session_jsonl,
         session_id=session_id,
         memory_dir=memory_dir,

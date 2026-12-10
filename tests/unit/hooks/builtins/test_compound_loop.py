@@ -268,3 +268,39 @@ def test_the_worker_is_spawned_with_the_profile_that_queued_the_task(
     argv = popen.call_args[0][0]
     assert "--profile" in argv, argv
     assert argv[argv.index("--profile") + 1] == "alpha", argv
+
+
+def test_a_session_that_drifted_into_a_remote_less_clone_queues_its_own_project(
+    harness: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worker names the learning's `origin:` and the entries' `project`
+    after the task's cwd. A session started in `proj` that ended in a scratch
+    clone with no remote must not file them under the clone's name."""
+    import json
+
+    from lazy_harness.hooks.builtins import compound_loop as mod
+    from lazy_harness.knowledge import compound_loop as knowledge
+
+    proj = tmp_path / "proj"
+    (proj / ".git").mkdir(parents=True)
+    (proj / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:o/proj.git\n')
+    clone = proj / ".tmp" / "v901"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    harness["transcript"].write_text(
+        json.dumps({"type": "user", "cwd": str(proj)})
+        + "\n"
+        + json.dumps({"type": "user", "cwd": str(clone)})
+        + "\n"
+    )
+
+    fake_create_task = MagicMock(return_value=Path("task-4.task"))
+    monkeypatch.setattr(knowledge, "create_task", fake_create_task)
+    # Only the hook's reference: identity resolution runs git through the real
+    # module, and patching `subprocess.Popen` itself would break it.
+    monkeypatch.setattr(mod, "subprocess", MagicMock())
+
+    mod.main(_event(cwd=clone, transcript=harness["transcript"]))
+
+    fake_create_task.assert_called_once()
+    assert fake_create_task.call_args.kwargs["cwd"] == proj

@@ -111,7 +111,12 @@ def store_memory_dirs(knowledge_root: Path | None) -> list[Path]:
     """Every project directory under the knowledge store's memory area.
 
     A key is `host/owner/name`, so the leaves are three levels down rather than
-    one — walking to a fixed depth would find hosts, not projects.
+    one — walking to a fixed depth would find hosts, not projects. Nor is the
+    depth fixed at three: a GitLab subgroup adds levels. A project is the first
+    directory on a path that holds a visible file; what sits inside it
+    (`insights/` and its months) belongs to it, and a hidden file above it
+    (`.DS_Store`, which Finder leaves in any directory it opens) makes nothing
+    a project.
     """
     if knowledge_root is None:
         return []
@@ -124,9 +129,16 @@ def store_memory_dirs(knowledge_root: Path | None) -> list[Path]:
     root = knowledge_root / area
     if not root.is_dir():
         return []
-    return sorted(
-        p for p in root.rglob("*") if p.is_dir() and any(f.is_file() for f in p.iterdir())
-    )
+    projects: list[Path] = []
+    for p in sorted(root.rglob("*")):
+        if not p.is_dir() or not any(
+            f.is_file() and not f.name.startswith(".") for f in p.iterdir()
+        ):
+            continue
+        if any(project in p.parents for project in projects):
+            continue
+        projects.append(p)
+    return projects
 
 
 def all_memory_dirs(
