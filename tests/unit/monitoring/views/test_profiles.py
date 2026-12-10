@@ -126,3 +126,25 @@ def test_a_codex_profile_renders_as_configured_without_a_claude_login(
 
     assert "configured" in text
     assert "n/a" in text
+
+
+def test_a_profile_whose_agent_declares_no_config_files_renders(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """`config_targets` is not part of every adapter (`NullAdapter` has none).
+    One such profile must not take the whole view down."""
+    from lazy_harness.agents.registry import NullAdapter
+    from lazy_harness.monitoring.views import profiles as view
+
+    from ._fixtures import ctx
+    from ._render import render_to_text
+
+    monkeypatch.setattr(
+        "lazy_harness.agents.registry.agent_for_profile", lambda *_a, **_k: NullAdapter()
+    )
+    monkeypatch.setattr(view, "_auth_email", lambda *_a, **_k: "")
+
+    text = render_to_text(view.render(ctx(tmp_path)))
+
+    assert "exists" in text
+    assert view._profile_counts(tmp_path, NullAdapter()) == (0, 0)

@@ -70,7 +70,8 @@ def _profile_counts(config_dir: Path, agent: AgentAdapter | None = None) -> tupl
     adapter = agent if agent is not None else get_agent("claude-code")
     hook_count = 0
     toml_targets: list[Path] = []
-    for target in adapter.config_targets():
+    # Duck-typed: not every adapter declares the files it reads (NullAdapter).
+    for target in getattr(adapter, "config_targets", list)():
         path = config_dir / target
         if path.suffix == ".toml":
             toml_targets.append(path)
@@ -120,7 +121,7 @@ def render(ctx: StatusContext) -> RenderableType:
         agent = agent_for_profile(ctx.cfg, p.name)
         if not p.exists:
             status = "[red]missing[/red]"
-        elif any((p.config_dir / t).is_file() for t in agent.config_targets()):
+        elif any((p.config_dir / t).is_file() for t in getattr(agent, "config_targets", list)()):
             status = "[green]configured[/green]"
         else:
             status = "[yellow]exists[/yellow]"
