@@ -29,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 from lazy_harness.agents.base import Operation, Signal, ToolCall
+from lazy_harness.agents.session_paths import transcript_cwd
 from lazy_harness.core.config import Config
 from lazy_harness.knowledge import graph_assist
 
@@ -288,29 +289,6 @@ def render(reports: dict[str, AgentReport], since: datetime | None) -> str:
 # --- collection -----------------------------------------------------------------
 
 
-def _transcript_cwd(path: Path, max_lines: int = 200) -> Path | None:
-    """The cwd a transcript recorded: Claude's per-entry `cwd`, Codex's `session_meta`."""
-    try:
-        with path.open("r", encoding="utf-8", errors="replace") as handle:
-            for number, raw in enumerate(handle):
-                if number >= max_lines:
-                    break
-                try:
-                    entry = json.loads(raw)
-                except ValueError:
-                    continue
-                if not isinstance(entry, dict):
-                    continue
-                payload = entry.get("payload")
-                for source in (entry, payload if isinstance(payload, dict) else {}):
-                    cwd = source.get("cwd")
-                    if isinstance(cwd, str) and cwd:
-                        return Path(cwd)
-    except OSError:
-        return None
-    return None
-
-
 def _checkout_root(cwd: Path) -> Path | None:
     """The checkout `cwd` is in — the hook's search scope (`--show-toplevel`).
 
@@ -369,7 +347,7 @@ def collect(cfg: Config, since: datetime | None) -> tuple[list[SessionRecord], l
             if resolved in seen:
                 continue
             seen.add(resolved)
-            cwd = _transcript_cwd(path)
+            cwd = transcript_cwd(path)
             repo = _graph_repo(cwd) if cwd is not None else None
             if cwd is None or repo is None:
                 continue

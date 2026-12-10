@@ -17,6 +17,7 @@ which a caller cannot accidentally treat as a directory.
 
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -111,3 +112,30 @@ def transcript_health(agent: Any, config_dir: Path) -> TranscriptHealth:
     if not has_data:
         return TranscriptHealth.NO_DATA
     return TranscriptHealth.OK if isinstance(agent, TranscriptReader) else TranscriptHealth.DEGRADED
+
+
+def transcript_cwd(path: Path, max_lines: int = 200) -> Path | None:
+    """The cwd a transcript recorded first: Claude's per-entry `cwd`, Codex's `session_meta`.
+
+    The first one is where the session started, which is what names its
+    project; the hook payload's cwd is wherever the session ended up.
+    """
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as handle:
+            for number, raw in enumerate(handle):
+                if number >= max_lines:
+                    break
+                try:
+                    entry = json.loads(raw)
+                except ValueError:
+                    continue
+                if not isinstance(entry, dict):
+                    continue
+                payload = entry.get("payload")
+                for source in (entry, payload if isinstance(payload, dict) else {}):
+                    cwd = source.get("cwd")
+                    if isinstance(cwd, str) and cwd:
+                        return Path(cwd)
+    except OSError:
+        return None
+    return None

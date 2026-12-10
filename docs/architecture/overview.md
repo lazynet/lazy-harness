@@ -263,7 +263,7 @@ Distilled per-project memory — `MEMORY.md`, `decisions.jsonl`, `failures.jsonl
 
 `core/project_identity.py` derives that key from the repository's normalised git remote, so the same repo on two machines resolves to one directory and a session run from a linked worktree writes to the same place as one run from the main checkout. `core/memory_store.py` is the only module that builds the path; every hook and CLI reader goes through `hooks/builtins/_shared.py:memory_dir`.
 
-Two cases fall back to the legacy location, `<CLAUDE_CONFIG_DIR>/projects/<encoded-cwd>/memory/`: no usable knowledge store, and a checkout with no git remote (the key would be `local/<name>`, which two unrelated directories on two machines would collide under in a store that gets pushed). `lh memory legacy-check` lists what is still sitting there and `lh memory migrate` moves it.
+Two cases fall back to the legacy location, `<CLAUDE_CONFIG_DIR>/projects/<encoded-cwd>/memory/`: no usable knowledge store, and a checkout with no git remote (the key would be `local/<name>`, which two unrelated directories on two machines would collide under in a store that gets pushed). A session that only *ended* in such a directory is keyed by where its transcript started, so it is not counted as one. `lh memory legacy-check` lists what is still sitting there and `lh memory migrate` moves it.
 
 Claude Code's own write-side state — session JSONLs under `projects/`, `logs/` — stays in the deployed target dir, which is why version-controlled dotfiles never accumulate ephemeral session state.
 

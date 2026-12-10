@@ -484,3 +484,67 @@ def test_the_run_lands_in_the_invoked_profile_and_not_in_the_global_dir(
     assert world.metrics_records("run"), world.metrics_file
     assert sorted(world.cursors_root.rglob("engram_cursor.json"))
     assert not world.global_agent_dir.exists(), sorted(world.global_agent_dir.rglob("*"))
+
+
+def test_a_session_that_drifted_into_a_remote_less_clone_mirrors_under_its_own_project(
+    tmp_path: Path,
+) -> None:
+    """A session started in `proj` that ends inside a scratch clone with no
+    remote used to save `proj`'s legacy memory into Engram as project `v901`,
+    from offset zero. Project name, cursor and memory all describe the session's
+    project instead."""
+    import dataclasses
+
+    case = next(c for c in CASES if c.id == "binary-on-path-with-nothing-to-save")
+    world = _build(tmp_path, case)
+
+    proj = (tmp_path / "proj").resolve()
+    (proj / ".git").mkdir(parents=True)
+    (proj / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:o/proj.git\n')
+    clone = proj / ".tmp" / "scratch" / "v901"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+
+    store = tmp_path / "knowledge"
+    store.mkdir()
+    (store / "knowledge.toml").write_text(
+        '[knowledge]\nversion   = 1\nsessions  = "sessions"\n'
+        'learnings = "learnings"\nmemory    = "memory"\n'
+    )
+    store_memory = store / "memory" / "github.com" / "o" / "proj"
+    store_memory.mkdir(parents=True)
+    (store_memory / "decisions.jsonl").write_text(json.dumps(_DECISION, sort_keys=True) + "\n")
+    legacy_memory = world.agent_dir / "projects" / _encoded(proj) / "memory"
+    legacy_memory.mkdir(parents=True)
+    (legacy_memory / "decisions.jsonl").write_text(
+        json.dumps({**_DECISION, "summary": "stale-legacy-entry"}, sort_keys=True) + "\n"
+    )
+    transcript = legacy_memory.parent / f"{SESSION}.jsonl"
+    transcript.write_text(
+        json.dumps({"type": "user", "cwd": str(proj)})
+        + "\n"
+        + json.dumps({"type": "user", "cwd": str(clone)})
+        + "\n"
+    )
+    (world.config_dir / "config.toml").write_text(
+        _CONFIG_MIN + f'\n[knowledge]\nroot = "{store}"\n'
+    )
+    stdin = json.dumps(
+        {
+            "hook_event_name": "Stop",
+            "session_id": SESSION,
+            "cwd": str(clone),
+            "transcript_path": str(transcript),
+        }
+    )
+    world = dataclasses.replace(world, stdin=stdin, work=clone)
+
+    _run(world)
+
+    saves = [line for line in world.engram_invocations() if line.startswith("save ")]
+    assert saves, world.engram_invocations()
+    assert all(" --project proj " in line for line in saves), saves
+    assert all("stale-legacy-entry" not in line for line in saves), saves
+    assert not any("v901" in str(p) for p in tmp_path.rglob("engram_cursor.json")), list(
+        tmp_path.rglob("engram_cursor.json")
+    )

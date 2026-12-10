@@ -108,6 +108,12 @@ def main(event: HookEvent) -> HookDecision:
         # project key becomes the empty basename and the encoded project dir
         # `-.`, pointing every checkout at one shared directory.
         cwd = event.cwd if event.cwd != Path(".") else Path.cwd()
+        # Name, cursor and memory must describe one project. The memory helper
+        # names it from the session's start when the cwd has drifted somewhere
+        # with no identity of its own; the other two follow the same rule.
+        from lazy_harness.hooks.builtins._shared import session_identity_cwd
+
+        cwd = session_identity_cwd(event.transcript_path, cwd)
 
         knowledge_root = knowledge_root_for(cfg)
         subdirs = agent.session_dirs()
