@@ -122,3 +122,23 @@ def test_a_project_with_no_remote_stays_out_of_the_shared_store(tmp_path: Path) 
 
     assert resolved == legacy / "memory"
     assert store not in resolved.parents
+
+
+def test_store_enumeration_lists_projects_and_not_the_directories_inside_them(
+    tmp_path: Path,
+) -> None:
+    """A project dir holds `insights/<month>/` of its own. Listing every
+    directory with a file in it reported `insights` and `2026-08` as projects
+    of their own in `lh status memory` and `lh doctor`."""
+    from lazy_harness.core.memory_store import store_memory_dirs
+
+    store = _store(tmp_path)
+    shallow = store / "memory" / "github.com" / "o" / "x"
+    deep = store / "memory" / "gitlab.example" / "group" / "sub" / "y"
+    for project in (shallow, deep):
+        (project / "insights" / "2026-08").mkdir(parents=True)
+        (project / "decisions.jsonl").write_text("{}\n")
+        (project / "insights" / "2026-08" / "note.md").write_text("x\n")
+        (project / "insights" / "index.md").write_text("x\n")
+
+    assert store_memory_dirs(store) == sorted([shallow, deep])
