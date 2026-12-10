@@ -244,3 +244,29 @@ def test_a_transcript_that_records_no_cwd_keeps_the_hooks_cwd(tmp_path: Path) ->
 
     assert session_identity_cwd(transcript, clone) == clone
     assert session_identity_cwd(tmp_path / "missing.jsonl", clone) == clone
+
+
+def test_a_session_started_in_a_worktree_keeps_the_main_repos_memory_when_it_drifts(
+    tmp_path: Path,
+) -> None:
+    from lazy_harness.hooks.builtins._shared import memory_dir
+
+    root = _repo(tmp_path)
+    store = _store(tmp_path)
+    agent_dir = tmp_path / "agent"
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    (wt / ".git").write_text(f"gitdir: {root}/.git/worktrees/wt\n")
+    outside = tmp_path / "plain"
+    outside.mkdir()
+    transcript = _transcript(agent_dir, wt, outside)
+
+    resolved = memory_dir(
+        transcript,
+        agent_dir=agent_dir,
+        sessions_subdir="projects",
+        cwd=outside,
+        knowledge_root=store,
+    )
+
+    assert resolved == store / "memory" / "github.com" / "o" / "x"
