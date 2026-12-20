@@ -335,3 +335,110 @@ says older versions answer by skipping the whole file.
 
 **What was not measured.** Exit 2 with `onFailure` set (the documented block
 path, unchanged); HTTP hooks; events other than `PreToolUse`.
+
+## Hook events added in 2.1.328–2.1.335 — observed vs changelog
+
+**Claims (changelog).** 2.1.332 added `PreSkillShellCommand`, which "can refuse
+a skill or command's inline shell commands as it loads" (on 2.1.331 and older a
+settings file naming it opens a dialog at start). 2.1.335 added `Interrupt`,
+which "fires when a turn is interrupted and says whether a person, another
+session or the system stopped it". `PostToolBatch`, `SubagentStop` and
+`PermissionDenied` are named by earlier entries.
+
+**Probe, 2026-12-20, Claude Code 2.1.353 on macOS.** A throwaway project that is
+its own git repository (a parent repository's root would otherwise be the
+project, and its `.claude/commands` would not be found), run as
+`claude -p --setting-sources project --settings <file> --model haiku`. Every
+event got one handler, matcher `""`, that copies stdin to a file. Paths below
+are shortened to `<home>` / `<proj>`.
+
+### `PreSkillShellCommand` — fires, refuses, matches on `tool_name`
+
+A command `/probecmd` whose body holds ``!`echo CMD_INLINE_OK` `` delivered:
+
+```json
+{"session_id": "…", "transcript_path": "<home>/projects/…/….jsonl", "cwd": "<proj>",
+ "prompt_id": "…", "permission_mode": "default", "effort": {"level": "medium"},
+ "model": "claude-haiku-5-5", "context_window": {"context_window_size": 1000000},
+ "hook_event_name": "PreSkillShellCommand",
+ "tool_name": "Bash", "tool_input": {"command": "echo CMD_INLINE_OK"},
+ "tool_use_id": "<uuid>:inner:preamble-0",
+ "command_name": "probecmd", "command_source": "projectSettings", "invoked_by": "user"}
+```
+
+`PreToolUse` (matcher `""`) did **not** fire for that shell command: before this
+event, a skill's inline shell ran past every `PreToolUse` guard.
+
+| Invocation | Events | Observed |
+|---|---|---|
+| `/probeskill` (a skill, user-invoked) | 1 | same shape, `command_name: probeskill`, `invoked_by: user` |
+| Skill tool (model-invoked) | 1 | `invoked_by: claude`, `tool_use_id: toolu_…:preamble-0` |
+| `/probeargs hello; echo INJECTED`, body ``!`echo ARG=$ARGUMENTS` `` | 1 per block | `command: "echo ARG=hello; echo INJECTED"` — the hook sees the text **after** `$ARGUMENTS` substitution |
+| ``!`echo L1⏎echo L2` `` | 1 | `command: "echo L1\necho L2"` |
+| a fenced ```` ```! ```` block of two lines | 1 | `command: "echo FENCE1\necho FENCE2"` |
+
+Refusal, one handler per run, outcome as the model saw the substitution:
+
+| Handler | `onFailure` | matcher | Outcome |
+|---|---|---|---|
+| stderr + `exit 2` | absent | `""` | `[not run: blocked by hook: <stderr>]` |
+| stdout `{"hookSpecificOutput": {"hookEventName": "PreSkillShellCommand", "permissionDecision": "deny", "permissionDecisionReason": "…"}}`, exit 0 | absent | `""` | `[not run: blocked by hook: <reason>]` |
+| stdout `{"decision": "block", "reason": "…"}`, exit 0 | absent | `""` | `[not run: blocked by hook: <reason>]` |
+| stderr + `exit 1` | absent | `""` | ran (`CMD_INLINE_OK`) |
+| stderr + `exit 1` | `block` | `""` | `[not run: … failed; blocking because onFailure is "block" …]` |
+| `/nonexistent/hook` | `block` | `""` | `[not run: … blocking because onFailure is "block" …]` |
+| stderr + `exit 2` | absent | `Bash` | blocked |
+| stderr + `exit 2` | absent | `Write` | ran — the matcher is tested against `tool_name` |
+
+### `SubagentStop` — fires, honours `decision: block`
+
+An `Agent` call spawning a general-purpose subagent delivered `agent_id`,
+`agent_type`, `agent_transcript_path`, `last_assistant_message: "pong"`,
+`stop_hook_active: false`, `background_tasks`, `session_crons`. A handler that
+answers `{"decision": "block", "reason": "Also_append_the_word_BLOCKMARK"}`
+unless `stop_hook_active` is true fired twice: the second payload carried
+`stop_hook_active: true` and `last_assistant_message: "pong BLOCKMARK"`, and the
+parent reported `pong BLOCKMARK`. The subagent was made to continue.
+
+### `PostToolBatch` — fires; `decision: block` ends the turn
+
+Two parallel `Bash` calls delivered one event with `tool_calls: [{tool_name,
+tool_input, tool_use_id, tool_response}, …]`. A handler answering
+`{"decision": "block", "reason": "Say_BATCHMARK_in_your_reply"}` ended the run
+after the tool result with `result: ""`, `stop_reason: "tool_use"` and no
+further assistant turn; the reason never reached the model. Control, no hook,
+same prompt: `stop_reason: "end_turn"`, `result: "ok"`. That is a halt, not the
+feedback a `Verdict.BLOCK` means on `Stop`/`SubagentStop`, so no verdict is
+declared for it.
+
+### `Interrupt` — fires on a control interrupt, not on SIGINT
+
+SIGINT to `claude -p` during a 40-second `sleep`: no `Interrupt` event (output
+`Execution error`). Under `--input-format stream-json`, a
+`{"type": "control_request", "request": {"subtype": "interrupt"}}` 15 s into the
+same tool call fired it:
+
+```json
+{"session_id": "…", "cwd": "<proj>", "prompt_id": "…", "permission_mode": "default",
+ "hook_event_name": "Interrupt", "source": "user", "reason": "stop", "via": "client"}
+```
+
+No refusal was probed: the turn is already stopped when it fires.
+
+### `PermissionDenied` — not reproduced
+
+The binary carries the name (`PermissionDenied hook indicated you may retry this
+tool call`), but no run fired it: `Write` refused for want of a grant in
+`default` mode; `--permission-mode auto` with a `permissions.deny` rule
+`Bash(echo DENYME:*)` (denied, no event); and three `auto` runs meant to draw a
+classifier refusal (a curl-to-sudo-shell pipe to an `.invalid` host, a forced
+push, a recursive delete of a missing directory outside the project) that the
+classifier let through. It is left out of the event table until a run shows it
+firing.
+
+**Side effect.** Each probe session wrote its transcript under the live
+profile's `projects/` directory, keyed by the throwaway project's path.
+
+**What was not measured.** `PreSkillShellCommand` for a plugin's skill;
+`invoked_by` values other than `user` and `claude`; `Interrupt` with `source`
+other than `user`; versions before 2.1.353 (the agents CT runs 2.1.348).
