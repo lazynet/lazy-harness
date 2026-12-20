@@ -260,3 +260,25 @@ def test_the_module_compares_against_no_wire_event_name() -> None:
 
     assert "hook_event_name" not in source
     assert '"Stop"' not in source
+
+
+@pytest.mark.parametrize("window", [None, 200_000, 1_000_000])
+def test_ignores_the_reported_window_and_keeps_the_absolute_threshold(tmp_path, window) -> None:
+    """Calibration of this automation is frozen until its baseline closes."""
+    quiet = _transcript(tmp_path, 85_000)
+    loud = tmp_path / "loud"
+    loud.mkdir()
+    over = _transcript(loud, 437_000)
+
+    def event(t: Path, sid: str) -> HookEvent:
+        return HookEvent(
+            event="session_stop",
+            profile="p",
+            session_id=sid,
+            cwd=Path(""),
+            transcript_path=t,
+            context_window_size=window,
+        )
+
+    assert hook.main(event(quiet, f"q{window}")).system_message == ""
+    assert "437k" in hook.main(event(over, f"l{window}")).system_message

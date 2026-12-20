@@ -911,3 +911,32 @@ def test_a_bare_denial_still_emits_no_stdout() -> None:
         _event(adapter), HookDecision(verdict=Verdict.DENY, reason="refused")
     )
     assert out.stdout is None
+
+
+# --- context window (Claude Code >= 2.1.345; specs/designs/claude-code-context-window-evidence.md)
+
+
+def _window_event(window: object) -> object:
+    from lazy_harness.agents.claude_code import ClaudeCodeAdapter
+
+    return ClaudeCodeAdapter().parse_hook_input(
+        "session_stop", {"context_window": {"context_window_size": window}}, profile="p"
+    )
+
+
+def test_claude_code_parses_the_context_window_size() -> None:
+    assert _window_event(1_000_000).context_window_size == 1_000_000
+
+
+@pytest.mark.parametrize("bad", [None, "1000000", [1_000_000], -5, 0, True, 1.5e6, {}])
+def test_claude_code_ignores_a_window_that_is_not_a_positive_int(bad: object) -> None:
+    assert _window_event(bad).context_window_size is None
+
+
+@pytest.mark.parametrize("payload", [{}, {"context_window": None}, {"context_window": []}])
+def test_claude_code_has_no_window_when_the_payload_names_none(payload: dict) -> None:
+    from lazy_harness.agents.claude_code import ClaudeCodeAdapter
+
+    event = ClaudeCodeAdapter().parse_hook_input("session_start", payload, profile="p")
+
+    assert event.context_window_size is None

@@ -268,6 +268,10 @@ class HookEvent:
     stop_hook_active: bool = False
     message: str | None = None
     """notification."""
+    context_window_size: int | None = None
+    """Tokens in the session model's window, when the payload names it as a
+    positive int; `None` otherwise (lifecycle events, older binaries, agents
+    that do not report it)."""
     raw: dict | None = None
     """The untranslated payload. Adapters only."""
 

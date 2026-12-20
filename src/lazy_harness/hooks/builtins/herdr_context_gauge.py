@@ -37,6 +37,10 @@ if TYPE_CHECKING:
 
 WARN_TOKENS = 200_000
 ROTATE_TOKENS = 400_000
+#: Fractions of the real window, used when the payload names it. 40% is what
+#: `ROTATE_TOKENS` always meant on a 1M window, so that case is unchanged.
+WARN_FRACTION = 0.30
+ROTATE_FRACTION = 0.40
 PUBLISH_TIMEOUT_SECS = 5
 METADATA_SOURCE = "lh:ctx"
 THROTTLE_SECS = 60.0
@@ -87,12 +91,20 @@ def _format_tokens(tokens: int) -> str:
     return f"{tokens // 1_000}k"
 
 
-def gauge_label(tokens: int) -> str:
+def thresholds(window: int | None) -> tuple[int, int]:
+    """(warn, rotate) token counts: scaled to the window, absolute without one."""
+    if window is None:
+        return WARN_TOKENS, ROTATE_TOKENS
+    return int(window * WARN_FRACTION), int(window * ROTATE_FRACTION)
+
+
+def gauge_label(tokens: int, window: int | None = None) -> str:
     """Traffic light for a pane's context, with the action inline when red."""
     size = _format_tokens(tokens)
-    if tokens >= ROTATE_TOKENS:
+    warn, rotate = thresholds(window)
+    if tokens >= rotate:
         return f"🔴 {size} rotar"
-    if tokens >= WARN_TOKENS:
+    if tokens >= warn:
         return f"🟡 {size}"
     return f"🟢 {size}"
 
@@ -172,7 +184,9 @@ def main(event: HookEvent) -> HookDecision:
 
     tokens = None if event.event == RETRACT_EVENT else _tokens_of(event)
     command = (
-        clear_command(pane_id) if tokens is None else publish_command(pane_id, gauge_label(tokens))
+        clear_command(pane_id)
+        if tokens is None
+        else publish_command(pane_id, gauge_label(tokens, event.context_window_size))
     )
     _record_publish(stamp, now)
 

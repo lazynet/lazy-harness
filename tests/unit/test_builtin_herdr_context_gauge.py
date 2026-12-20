@@ -661,3 +661,93 @@ def test_main_publishes_the_gauge_for_a_codex_profile(
     gauge.main(event)
 
     assert calls == [gauge.publish_command("wS:p7", "🟢 130k")]
+
+
+# --- window-aware thresholds ------------------------------------------------
+
+
+def _payload_with_window(transcript: Path, window: object) -> dict[str, object]:
+    return {
+        "hook_event_name": "Stop",
+        "transcript_path": str(transcript),
+        "context_window": {"context_window_size": window},
+    }
+
+
+def test_thresholds_without_a_window_are_the_absolute_defaults() -> None:
+    assert gauge.thresholds(None) == (gauge.WARN_TOKENS, gauge.ROTATE_TOKENS)
+
+
+def test_thresholds_for_a_one_million_window_keep_the_rotate_line_and_move_warn_up() -> None:
+    warn, rotate = gauge.thresholds(1_000_000)
+
+    assert rotate == gauge.ROTATE_TOKENS
+    assert warn > gauge.WARN_TOKENS
+
+
+def test_thresholds_scale_down_for_a_two_hundred_k_window() -> None:
+    warn, rotate = gauge.thresholds(200_000)
+
+    assert (warn, rotate) == (60_000, 80_000)
+
+
+def test_gauge_label_is_green_at_two_hundred_k_inside_a_one_million_window() -> None:
+    assert gauge.gauge_label(200_000, 1_000_000) == "🟢 200k"
+
+
+def test_gauge_label_is_red_at_eighty_k_inside_a_two_hundred_k_window() -> None:
+    assert gauge.gauge_label(80_000, 200_000) == "🔴 80k rotar"
+
+
+def test_gauge_label_without_a_window_keeps_the_absolute_behaviour() -> None:
+    assert gauge.gauge_label(200_000) == "🟡 200k"
+    assert gauge.gauge_label(200_000, None) == "🟡 200k"
+
+
+def test_main_does_not_warn_at_two_hundred_k_when_the_payload_says_one_million(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    transcript = _write_transcript(tmp_path / "s.jsonl", [_assistant(cache_read=250_000)])
+    calls, runner = _recorder()
+
+    _run_main(
+        monkeypatch,
+        _payload_with_window(transcript, 1_000_000),
+        env={"HERDR_ENV": "1", "HERDR_PANE_ID": "wS:p1"},
+        runner=runner,
+    )
+
+    assert calls == [gauge.publish_command("wS:p1", "🟢 250k")]
+
+
+def test_main_turns_red_early_for_a_two_hundred_k_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    transcript = _write_transcript(tmp_path / "s.jsonl", [_assistant(cache_read=90_000)])
+    calls, runner = _recorder()
+
+    _run_main(
+        monkeypatch,
+        _payload_with_window(transcript, 200_000),
+        env={"HERDR_ENV": "1", "HERDR_PANE_ID": "wS:p2"},
+        runner=runner,
+    )
+
+    assert calls == [gauge.publish_command("wS:p2", "🔴 90k rotar")]
+
+
+@pytest.mark.parametrize("bad", [None, "1000000", [1], -1, 0])
+def test_main_falls_back_to_absolute_thresholds_on_a_malformed_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad: object
+) -> None:
+    transcript = _write_transcript(tmp_path / "s.jsonl", [_assistant(cache_read=250_000)])
+    calls, runner = _recorder()
+
+    _run_main(
+        monkeypatch,
+        _payload_with_window(transcript, bad),
+        env={"HERDR_ENV": "1", "HERDR_PANE_ID": "wS:p3"},
+        runner=runner,
+    )
+
+    assert calls == [gauge.publish_command("wS:p3", "🟡 250k")]
