@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.97.0](https://github.com/lazynet/lazy-harness/compare/v0.96.1...v0.97.0) (2026-12-20)
+
+
+### Features
+
+* add lh run --unattended to deny permission prompts instead of waiting ([#612](https://github.com/lazynet/lazy-harness/issues/612)) ([b94d9ce](https://github.com/lazynet/lazy-harness/commit/b94d9ce19bf85a42a28a1d0c04fe13207c692a5e))
+* guard skill inline shell and map new Claude Code hook events ([#610](https://github.com/lazynet/lazy-harness/issues/610)) ([2af8e9b](https://github.com/lazynet/lazy-harness/commit/2af8e9b527ff10711e9980e91e6473a000f3e060))
+* scale the context gauge to the window the payload reports ([#609](https://github.com/lazynet/lazy-harness/issues/609)) ([0d24d46](https://github.com/lazynet/lazy-harness/commit/0d24d46bdc6052295dd5d035192bb1550c639a4a))
+
+
+### Documentation
+
+* record that /status diagnostics are not reachable headless in 2.1.353 ([#608](https://github.com/lazynet/lazy-harness/issues/608)) ([14f191a](https://github.com/lazynet/lazy-harness/commit/14f191a66ecac795936e2462349156e6563bfd41))
+
 ## [0.96.1](https://github.com/lazynet/lazy-harness/compare/v0.96.0...v0.96.1) (2026-12-10)
 
 
