@@ -906,6 +906,18 @@ class ClaudeCodeAdapter:
             return ["--dangerously-skip-permissions"]
         return None
 
+    def unattended_argv(self) -> list[str] | None:
+        """`permissions.denyInsteadOfPrompting` (2.1.319+), inline through `--settings`.
+
+        Probed on 2.1.353 — `claude-code-deny-instead-of-prompting-evidence.md`.
+        Interactively the would-be prompt is denied and the turn completes; the
+        flag merges with the profile's and project's settings, and auto mode and
+        `--allow-dangerously-skip-permissions` keep deciding everything they
+        decided before. Inline rather than a file so nothing has to exist on
+        disk for the launch to mean what it says.
+        """
+        return ["--settings", json.dumps({"permissions": {"denyInsteadOfPrompting": True}})]
+
     def process_name(self) -> str:
         return "claude"
 

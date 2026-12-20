@@ -76,6 +76,9 @@ class _TwoDestinations:
     def bypass_argv(self, level: Bypass) -> list[str] | None:
         return None
 
+    def unattended_argv(self) -> list[str] | None:
+        return None
+
     def process_name(self) -> str:
         return ""
 

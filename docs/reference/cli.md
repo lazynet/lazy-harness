@@ -837,7 +837,8 @@ lh run --agent codex --dry-run
 ### `--bypass` — permission bypass as a declared intent
 
 Every other argument `lh run` receives is forwarded to the agent untouched.
-`--bypass` is the exception, and it exists because a forwarded permission flag
+`--bypass` and [`--unattended`](#-unattended-deny-a-permission-prompt-instead-of-waiting-on-it)
+are the exceptions; `--bypass` exists it exists because a forwarded permission flag
 means different things to different binaries: the level is named, and the
 profile's own adapter decides which flags express it.
 
@@ -877,6 +878,38 @@ lh run --dry-run --bypass=activate  # see the expansion without launching
 ```
 
 The per-agent mappings and the evidence behind each one are in ADR-049.
+
+### `--unattended` — deny a permission prompt instead of waiting on it
+
+For a launch nobody is watching, such as a delegated worker in a background
+pane. A tool call that would stop and wait on a **permission prompt** is denied
+instead; the agent is told why and the turn continues. Nothing else changes:
+the profile's permission mode, its allow, ask and deny rules, and any
+`--bypass` level all still decide what they decided before.
+
+| Agent | Expansion |
+|---|---|
+| Claude Code | `--settings '{"permissions": {"denyInsteadOfPrompting": true}}'` (Claude Code 2.1.319 or later) |
+| Codex | *unsupported* |
+| Copilot | *unsupported* |
+
+An unsupported agent is an error naming it; nothing is launched, because the
+session it would start could still park on a prompt.
+
+The expansion goes after any `--bypass` flags and before your own arguments.
+Because Claude Code keeps only the **last** `--settings` it is given and drops
+the other silently, forwarding your own `--settings` together with
+`--unattended` is refused with an error. Add
+`"permissions": {"denyInsteadOfPrompting": true}` to your own settings instead.
+
+```bash
+lh run --bypass=enable --unattended -- --model sonnet "task"
+lh run --dry-run --unattended       # see the expansion without launching
+```
+
+Measured for permission prompts. On Claude Code the question tool is also not
+offered to the model while the setting is on. The workspace-trust dialog and
+plan-mode approval were not measured. Decision and evidence: ADR-073.
 
 ## `lh scheduler`
 

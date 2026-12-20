@@ -211,3 +211,12 @@ the command, so it is not "available but off". Mapping it there would have made
 flag and it did reach the `$HOME` target. Rejected because it leaves the
 approval policy at its default: on the interactive launch `lh run` performs, it
 would remove the sandbox and still prompt, which is not what the level means.
+
+## Evolution
+
+**2026-12-20 — a second declared axis, `--unattended` (ADR-073).** §3's "one
+axis" no longer holds literally: `lh run --unattended` is a second argument the
+adapter expands, inserted after the `--bypass` expansion and before the
+passthrough. It is added on this ADR's terms — declared on the adapter, `None`
+is an error, nothing else is rewritten — and deliberately not as a `Bypass`
+level, because it grants nothing. Everything else stays a passthrough.

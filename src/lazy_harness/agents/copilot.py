@@ -662,5 +662,9 @@ class CopilotAdapter:
         """
         return None
 
+    def unattended_argv(self) -> list[str] | None:
+        """`None` for the same reason as `bypass_argv`: nothing measured."""
+        return None
+
     def process_name(self) -> str:
         return "copilot"
