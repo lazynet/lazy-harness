@@ -674,8 +674,24 @@ class ClaudeCodeAdapter:
             trigger=payload.get("trigger"),
             stop_hook_active=bool(payload.get("stop_hook_active", False)),
             message=payload.get("message"),
+            context_window_size=self._parse_context_window_size(payload),
             raw=payload,
         )
+
+    @staticmethod
+    def _parse_context_window_size(payload: dict) -> int | None:
+        """`context_window.context_window_size`, sent on tool and Stop events by 2.1.345+.
+
+        Anything but a positive int (bool included, since it is an int subclass)
+        arrives as absent rather than as a plausible number.
+        """
+        window = payload.get("context_window")
+        if not isinstance(window, dict):
+            return None
+        size = window.get("context_window_size")
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+            return None
+        return size
 
     @staticmethod
     def _parse_tool(payload: dict) -> ToolCall | None:

@@ -40,6 +40,7 @@ from lazy_harness.hooks.builtins.herdr_context_gauge import (
     ROTATE_TOKENS,
     _format_tokens,
     context_tokens,
+    thresholds,
 )
 
 __all__ = ["ROTATE_TOKENS", "main", "notice", "stamp_dir"]
@@ -101,7 +102,7 @@ def main(event: HookEvent) -> HookDecision:
     except Exception:
         return HookDecision()
 
-    if tokens is None or tokens < ROTATE_TOKENS:
+    if tokens is None or tokens < thresholds(event.context_window_size)[1]:
         return HookDecision()
 
     stamp = _stamp_for(event.session_id)

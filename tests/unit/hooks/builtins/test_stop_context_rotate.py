@@ -260,3 +260,34 @@ def test_the_module_compares_against_no_wire_event_name() -> None:
 
     assert "hook_event_name" not in source
     assert '"Stop"' not in source
+
+
+def _event_with_window(transcript: Path, window: int | None) -> HookEvent:
+    return HookEvent(
+        event="session_stop",
+        profile="p",
+        session_id="s-window",
+        cwd=Path(""),
+        transcript_path=transcript,
+        context_window_size=window,
+    )
+
+
+def test_quiet_at_five_hundred_k_inside_a_one_million_window_below_its_rotate_line(
+    tmp_path,
+) -> None:
+    t = _transcript(tmp_path, 350_000)
+
+    assert hook.main(_event_with_window(t, 1_000_000)).system_message == ""
+
+
+def test_warns_on_a_two_hundred_k_window_at_its_own_rotate_line(tmp_path) -> None:
+    t = _transcript(tmp_path, 85_000)
+
+    assert "85k" in hook.main(_event_with_window(t, 200_000)).system_message
+
+
+def test_an_absent_window_falls_back_to_the_absolute_threshold(tmp_path) -> None:
+    t = _transcript(tmp_path, 85_000)
+
+    assert hook.main(_event_with_window(t, None)).system_message == ""

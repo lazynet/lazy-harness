@@ -629,6 +629,12 @@ The result becomes a traffic light published as pane metadata:
 | 200k–400k | `🟡 340k` |
 | 400k and above | `🔴 673k rotar` |
 
+Those absolute lines apply when the payload does not name the window (`SessionStart`,
+`SessionEnd`, Claude Code older than 2.1.345, other agents). When a `Stop` or `PostToolUse`
+payload carries `context_window.context_window_size`, the lines scale to it: amber at 30% of
+the window and red at 40%. On a 1M window that is 300k and 400k; on a 200k window, 60k and 80k.
+A missing, non-integer or non-positive size is ignored and the absolute lines apply.
+
 The action rides inline on the red label rather than living in a separate rule, because
 the orchestrator already reads this field in `herdr agent list` output when it harvests a
 worker. A rule in a prompt has to be recalled; a verb attached to the datum does not.
@@ -744,7 +750,7 @@ Mechanics:
 
 1. Take the transcript path from the normalised event (`HookEvent.transcript_path`) and use it only when a file is actually there — a payload that named none, or named something that was not a non-empty string, arrives as `None`.
 2. Compute the session's context with the gauge's `context_tokens()` — the same reader, so the same answer.
-3. Return an empty `HookDecision` when the total is below `ROTATE_TOKENS` (400k).
+3. Return an empty `HookDecision` when the total is below the rotate line: `ROTATE_TOKENS` (400k), or 40% of the window when the payload reports one.
 4. Return an empty `HookDecision` when this session already published its notice, detected by a stamp file keyed on `session_id`. `Stop` fires every turn; without this the notice repeats for the rest of the session, which is how a warning gets tuned out.
 5. Otherwise return `HookDecision(system_message=…)` and write the stamp.
 6. It never sets a verdict and never sets `stop`, so it cannot block a `Stop`, and the adapter's exit code is always 0.
