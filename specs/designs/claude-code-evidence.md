@@ -442,3 +442,46 @@ profile's `projects/` directory, keyed by the throwaway project's path.
 **What was not measured.** `PreSkillShellCommand` for a plugin's skill;
 `invoked_by` values other than `user` and `claude`; `Interrupt` with `source`
 other than `user`; versions before 2.1.353 (the agents CT runs 2.1.348).
+
+## `/status` diagnostics — reachable without a TTY?
+
+The 2.1.327 changelog says `/status` lists broken agent, skill, command and
+output-style files, keybinding errors, an unavailable sandbox, ignored
+permission settings and hook matchers that never match. The question was whether
+any of that can be read non-interactively, so that `lh doctor` could report it
+for each profile.
+
+**Probe, 2026-12-20, Claude Code 2.1.353, macOS.** Each probe set
+`CLAUDE_CONFIG_DIR` to a throwaway directory and closed stdin (`</dev/null`).
+Each of the throwaway directories `cfg-broken` and `cfg-empty` was written for
+this probe. `cfg-broken` holds an agent, skill, command and output style
+with unparseable frontmatter, a `keybindings.json` that binds an unknown action,
+and a `settings.json` with a `PreToolUse` matcher `Bsh(`, a `Stop` matcher
+(an event that takes no matcher), the allow rules `Bash(git:*:*)` and
+`NotATool(x)`, and `permissions.defaultMode: "bogus"`.
+
+| Command | Exit | What it reported |
+|---|---|---|
+| `claude doctor` (empty dir) | 0 | install, connectivity, Remote Control, host sections; `1 warning found` (install method not set) |
+| `claude doctor` (`cfg-broken`) | 0 | the same, plus an `Invalid settings` section for `permissions.defaultMode` only |
+| `claude -p --settings {} "/status"` | 0 | `/status isn't available in this environment.` plus the settings-did-not-load notice |
+| same, `--output-format json` | 0 | `"result": "/status isn't available in this environment."`, `is_error: false` |
+| same, `--verbose --output-format stream-json` | 0 | `system/init` lists `agents`, `skills`, `slash_commands`, `output_style`, `sandbox_enabled`; no field for load errors, broken files or unmatched matchers |
+
+`claude doctor` said nothing about the broken agent, skill, command or output style,
+the keybinding, the hook matchers or the malformed allow rules. `claude --help`
+lists no subcommand or flag that prints the `/status` list.
+
+A side effect: in a directory with no `.claude.json`, `claude doctor` creates one
+and a `backups/` copy. When the file exists, a second run left its digest and
+mtime unchanged. So running it against a live profile is not guaranteed to be
+read-only on first use.
+
+**Doctor against both profiles**, using copies of `settings.json`, `commands/`
+and `skills/` from each profile, with symlinks resolved and no credentials:
+exit 0, with no `Invalid settings` section. The only warning was the install-method
+warning that the copied directory's fresh `.claude.json` produces.
+
+**Verdict.** The `/status` list is interactive only in 2.1.353. `claude doctor`
+covers schema-invalid settings and its own warnings, a different and smaller
+set. `lh doctor` gets no check from this.
