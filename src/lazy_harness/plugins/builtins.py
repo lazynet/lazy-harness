@@ -110,6 +110,10 @@ _DEFAULT_ON_HOOKS: dict[str, list[str]] = {
         "pre-tool-use-read-size",
     ],
     "post_tool_use": ["post-tool-use-format", "post-tool-use-sync-system-doc"],
+    # A skill's inline shell never reaches `PreToolUse`, so without this the
+    # default Bash guard has a hole in every profile. On Claude Code before
+    # 2.1.332 a settings file naming this event opens a dialog at start.
+    "pre_skill_shell_command": ["pre-skill-shell-security"],
 }
 
 # Hooks that only make sense for an agent keeping a file-based system

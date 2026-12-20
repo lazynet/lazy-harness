@@ -39,6 +39,15 @@ from lazy_harness.hooks.runner import run_hook
 #: verdict. `pre_tool_use` honours `DENY` and `session_stop` honours `BLOCK`;
 #: a hook on an event that honours neither has no abstention to get wrong.
 _NO_OBJECTION: dict[str, dict[str, object]] = {
+    # The payload shape Claude Code 2.1.353 sends for a skill's inline shell.
+    "pre-skill-shell-security": {
+        "hook_event_name": "PreSkillShellCommand",
+        "session_id": "s1",
+        "tool_name": "Bash",
+        "tool_input": {"command": "ls -la"},
+        "command_name": "probe",
+        "invoked_by": "user",
+    },
     "pre-tool-use-security": {
         "hook_event_name": "PreToolUse",
         "session_id": "s1",

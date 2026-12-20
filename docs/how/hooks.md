@@ -11,8 +11,8 @@ A hook is an executable that:
 1. Is invoked by the agent (not by `lazy-harness`) when a specific event fires.
 2. Reads a JSON payload describing the event from stdin.
 3. Optionally writes a JSON object with `hookSpecificOutput` on stdout.
-4. Exits with code 0. **Always**, with two deliberate exceptions: the `PreToolUse` hooks that block — `pre-tool-use-security` and `pre-tool-use-git-scope` — exit 2 when they decide to block, which is how Claude Code expects a `PreToolUse` decision to be communicated. Every other built-in is exit-0-always, including on error.
-   Deploy writes those two to Claude Code with `"onFailure": "block"`, so a guard that cannot even start — `lh` missing from `PATH`, a crash before the runner, Claude Code's own hook timeout — also blocks instead of passing. Claude Code before 2.1.295 ignores the key and keeps loading the file, so there the old fail-open behaviour remains. Codex has no such key, fails open on the same failures, and refuses only on exit 2 with a reason on stderr, so deploy wraps the two guards there as `sh -c '<lh hook …> || { echo "lazy-harness: blocking hook failed to run" >&2; exit 2; }'`. That covers a missing `lh` and a crash; a Codex hook timeout still lets the call through. Codex asks to review both hooks again after the upgrade, because the command is part of its trust hash.
+4. Exits with code 0. **Always**, with three deliberate exceptions: the hooks that block — `pre-tool-use-security` and `pre-tool-use-git-scope` on `PreToolUse`, and `pre-skill-shell-security` on `PreSkillShellCommand` — exit 2 when they decide to block, which is how Claude Code expects a refusal on those events to be communicated. Every other built-in is exit-0-always, including on error.
+   Deploy writes those three to Claude Code with `"onFailure": "block"`, so a guard that cannot even start — `lh` missing from `PATH`, a crash before the runner, Claude Code's own hook timeout — also blocks instead of passing. Claude Code before 2.1.295 ignores the key and keeps loading the file, so there the old fail-open behaviour remains. Codex has no such key, fails open on the same failures, and refuses only on exit 2 with a reason on stderr, so deploy wraps the two guards there as `sh -c '<lh hook …> || { echo "lazy-harness: blocking hook failed to run" >&2; exit 2; }'`. That covers a missing `lh` and a crash; a Codex hook timeout still lets the call through. Codex asks to review both hooks again after the upgrade, because the command is part of its trust hash.
 
 Built-in hooks ship inside the framework as Python scripts under `src/lazy_harness/hooks/builtins/`. User hooks live under `~/.config/lazy-harness/hooks/<name>.py` (or whatever language you prefer as long as the binary is executable and reads stdin).
 
@@ -49,6 +49,10 @@ scripts = ["pre-compact"]
 | `notification` | `Notification` | Ad-hoc agent notifications | — | Desktop notifications, integrations |
 | `user_prompt_submit` | `UserPromptSubmit` | When the user submits a prompt | `user-prompt-goal` (opt-in, not in the default set — see below) | Goal-declaration sensor, third-party integrations |
 | `permission_request` | `PermissionRequest` | When the agent asks for a permission decision | — | Third-party integrations, approval routing |
+| `pre_skill_shell_command` | `PreSkillShellCommand` | Before each inline shell command (`` !`cmd` `` or a ```` ```! ```` block) of a skill or slash command, as it loads — after `$ARGUMENTS` is substituted. Claude Code 2.1.332+ | `pre-skill-shell-security` | Refuse a skill's inline shell; `PreToolUse` never sees it |
+| `subagent_stop` | `SubagentStop` | When a subagent finishes; `{"decision": "block"}` makes it continue | — | Check a subagent's report before the parent reads it |
+| `post_tool_batch` | `PostToolBatch` | Once after a batch of tool calls, with every call's input and result | — | Audit or log a turn's tool calls together. No verdict is honoured: `decision: block` ends the turn without telling the model why |
+| `interrupt` | `Interrupt` | When a turn is interrupted, with who stopped it (`source`, `reason`, `via`). Claude Code 2.1.335+ | — | Record interruptions; nothing can be refused here |
 
 The mapping lives in each adapter's `hook_events()` — other agents expose different event names, and an event an agent does not deliver is simply absent from its map. The `config.toml` side is stable regardless.
 
@@ -65,6 +69,9 @@ The mapping lives in each adapter's `hook_events()` — other agents expose diff
 | `post_compact` | — |
 | `pre_tool_use` | `pre-tool-use-security`, `pre-tool-use-git-scope`, `pre-tool-use-memory-size`, `pre-tool-use-read-size` |
 | `post_tool_use` | `post-tool-use-format`, `post-tool-use-sync-system-doc` |
+| `pre_skill_shell_command` | `pre-skill-shell-security` |
+
+Claude Code before 2.1.332 opens a dialog at start for a settings file that names `PreSkillShellCommand`; on such a version, declare `[hooks.pre_skill_shell_command]` with `scripts = []` or upgrade. Agents without the event (Codex) do not install the hook, and `lh doctor` lists it under `Hook events`.
 
 **Overriding.** Declaring `[hooks.<event>]` with `scripts = [...]` in `config.toml` replaces the default for that event. The smallest override unit is one event — there is no per-script disable. To opt out of a single event entirely, declare it with `scripts = []`. Events declared in `config.toml` that the framework does not know about (e.g. `notification`) pass through verbatim.
 
@@ -395,6 +402,16 @@ this feature does not change a live profile automatically.
 **Where it writes:** blocks are logged to `logs/hooks.log` inside the runtime directory of the profile the hook was invoked with; see [Observability](#observability).
 
 The full rule list and the rationale behind each category live in [`specs/designs/2026-04-17-security-hooks-cluster-design.md`](https://github.com/lazynet/lazy-harness/blob/main/specs/designs/2026-04-17-security-hooks-cluster-design.md).
+
+### `pre-skill-shell-security` — runs on `PreSkillShellCommand`
+
+Source: `src/lazy_harness/hooks/builtins/pre_skill_shell_security.py`.
+
+Responsibility: apply the `pre-tool-use-security` command rules to the inline shell of skills and slash commands. Claude Code runs those commands while the skill loads, without a `PreToolUse` event, so the Bash guard never sees them. This hook is the same judgement on the same policy — `[hooks.pre_tool_use]` `denied_commands` and `recursive_delete_roots` included — reached through the event that does fire.
+
+Scope: the payload names the `Bash` tool and carries the command after `$ARGUMENTS` is substituted, so text a user passes to a slash command is judged with the rest. A multi-line block arrives as one command. A refusal shows in place of the command's output as `[not run: blocked by hook: …]`.
+
+Like the Bash guard, it exits 2 to block, fails closed (`"onFailure": "block"`), and logs blocks to `logs/hooks.log`.
 
 ### `pre-tool-use-git-scope` — runs on `PreToolUse`
 

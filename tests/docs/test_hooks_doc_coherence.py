@@ -65,7 +65,7 @@ def test_hooks_doc_matches_builtin_registry() -> None:
 
 
 _DEFAULTS_ROW = re.compile(
-    r"^\|\s*`(session_start|session_stop|session_end|pre_compact|pre_tool_use|post_tool_use)`\s*\|.*$",
+    r"^\|\s*`(session_start|session_stop|session_end|pre_compact|pre_tool_use|post_tool_use|pre_skill_shell_command)`\s*\|.*$",
     re.MULTILINE,
 )
 _BACKTICKED = re.compile(r"`([a-z0-9-]+)`")

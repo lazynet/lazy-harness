@@ -98,12 +98,20 @@ def _cache_creation_split(usage: dict) -> tuple[int | None, int | None]:
 # read it rather than repeating the mapping.
 #
 # `verdicts` is deliberately gated on evidence from this repository, not on
-# what the vendor documentation names. Only two verdicts have been exercised
-# here: `pre_tool_use_security` refuses with stderr + exit 2 at `pre_tool_use`,
-# and `stop_verify_guard` emits `{"decision": "block"}` at `session_stop`. An
-# empty set says "no verdict observed", which makes deploy refuse a blocking
-# hook on that event — the safe direction. Add to a set when a verdict is
-# actually observed being honoured, not when a doc claims it.
+# what the vendor documentation names. Four have been exercised here:
+# `pre_tool_use_security` refuses with stderr + exit 2 at `pre_tool_use`,
+# `stop_verify_guard` emits `{"decision": "block"}` at `session_stop`, and the
+# probe in `specs/designs/claude-code-evidence.md` § "Hook events added in
+# 2.1.328–2.1.335" saw exit 2 refuse a skill's inline shell at
+# `pre_skill_shell_command` and `{"decision": "block"}` keep a subagent going at
+# `subagent_stop`. `post_tool_batch` honours `decision: block` too, but by
+# ending the turn with no reason delivered, which is not what BLOCK means, so it
+# declares none. An empty set says "no verdict observed", which makes deploy
+# refuse a blocking hook on that event — the safe direction. Add to a set when a
+# verdict is actually observed being honoured, not when a doc claims it.
+#
+# `PermissionDenied` is absent, not empty: the binary names it, but no probe
+# condition fired it, and an absent key is the contract's "not delivered".
 _HOOK_EVENTS: dict[str, HookSupport] = {
     "session_start": HookSupport("SessionStart"),
     "session_stop": HookSupport("Stop", frozenset({Verdict.BLOCK})),
@@ -115,6 +123,10 @@ _HOOK_EVENTS: dict[str, HookSupport] = {
     "notification": HookSupport("Notification"),
     "user_prompt_submit": HookSupport("UserPromptSubmit"),
     "permission_request": HookSupport("PermissionRequest"),
+    "pre_skill_shell_command": HookSupport("PreSkillShellCommand", frozenset({Verdict.DENY})),
+    "subagent_stop": HookSupport("SubagentStop", frozenset({Verdict.BLOCK})),
+    "post_tool_batch": HookSupport("PostToolBatch"),
+    "interrupt": HookSupport("Interrupt"),
 }
 
 # Native tool name -> the operation a builtin reasons about. A tool absent here
