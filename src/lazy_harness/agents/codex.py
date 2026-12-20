@@ -1399,6 +1399,16 @@ class CodexAdapter:
             return ["--dangerously-bypass-approvals-and-sandbox"]
         return None
 
+    def unattended_argv(self) -> list[str] | None:
+        """`None`: no probe has measured a deny-instead-of-prompt launch here.
+
+        `-a never` reads like one and is top-level only, so the `codex exec`
+        probes in `codex-evidence.md` §7 never exercised it; on that run
+        `approval_policy="never"` ran no command at all, which is not the same
+        claim. A row lands when an interactive probe backs it.
+        """
+        return None
+
     def process_name(self) -> str:
         return "codex"
 

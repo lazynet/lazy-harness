@@ -168,6 +168,9 @@ def test_an_adapter_without_the_generators_still_satisfies_the_protocol() -> Non
         def bypass_argv(self, level: Bypass) -> list[str] | None:
             return None
 
+        def unattended_argv(self) -> list[str] | None:
+            return None
+
     assert isinstance(Minimal(), AgentAdapter)
 
 

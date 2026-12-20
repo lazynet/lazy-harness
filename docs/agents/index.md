@@ -82,6 +82,17 @@ are ordered by how much they give away. Full reasoning: [`lh run
 --bypass`](../reference/cli.md#-bypass-permission-bypass-as-a-declared-intent)
 and [ADR-049](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/049-permission-bypass-intent.md).
 
+Unattended launch — `lh run --unattended` denies a tool call that would wait on
+a permission prompt instead of waiting:
+
+| Claude Code | Codex | Copilot |
+|---|---|---|
+| `--settings '{"permissions": {"denyInsteadOfPrompting": true}}'` | ❌ | ❌ |
+
+Unsupported is an error naming the agent. Full reasoning: [`lh run
+--unattended`](../reference/cli.md#-unattended-deny-a-permission-prompt-instead-of-waiting-on-it)
+and [ADR-073](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/073-unattended-launch-is-a-declared-intent.md).
+
 ## A hook the agent cannot serve is left out, and named
 
 Each built-in hook declares the `Signal`s it needs and the `Operation`s it

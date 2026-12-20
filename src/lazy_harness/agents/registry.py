@@ -54,6 +54,10 @@ class NullAdapter:
         rather than returning something empty that a caller would forward."""
         return None
 
+    def unattended_argv(self) -> list[str] | None:
+        """Launches nothing, so there is no prompt to deny."""
+        return None
+
     def parse_hook_input(self, event: str, payload: dict, *, profile: str) -> HookEvent:
         return HookEvent(
             event=event,

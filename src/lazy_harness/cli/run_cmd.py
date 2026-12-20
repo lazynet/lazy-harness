@@ -10,7 +10,14 @@ import click
 from rich.console import Console
 from rich.markup import escape
 
-from lazy_harness.agents.base import Bypass, BypassUnsupportedError, bypass_argv_or_raise
+from lazy_harness.agents.base import (
+    Bypass,
+    BypassUnsupportedError,
+    UnattendedConflictError,
+    UnattendedUnsupportedError,
+    bypass_argv_or_raise,
+    unattended_argv_or_raise,
+)
 from lazy_harness.agents.launch import LaunchError, resolve_launch
 from lazy_harness.core.config import ConfigError, load_config
 from lazy_harness.core.paths import config_file, process_exec_path
@@ -45,6 +52,11 @@ from lazy_harness.monitoring.launches import record_launch
     type=click.Choice([level.value.replace("_", "-") for level in Bypass]),
     help="Declare how far this launch may step outside the permission prompts",
 )
+@click.option(
+    "--unattended",
+    is_flag=True,
+    help="Deny a tool call that would wait on a permission prompt instead of waiting",
+)
 @click.argument("args", nargs=-1, type=click.UNPROCESSED)
 def run(
     profile_override: str | None,
@@ -52,6 +64,7 @@ def run(
     list_profiles_flag: bool,
     dry_run: bool,
     bypass_level: str | None,
+    unattended: bool,
     args: tuple[str, ...],
 ) -> None:
     """Launch the configured agent for the current profile.
@@ -105,8 +118,9 @@ def run(
     argv0 = process_name or str(binary)
 
     # Ahead of the passthrough and behind argv0, in that order. argv0 is what
-    # herdr reads to identify the agent, and everything after the expansion is
-    # forwarded untouched — `--bypass` interprets one argument and no others.
+    # herdr reads to identify the agent, and everything after the expansions is
+    # forwarded untouched — `--bypass` and `--unattended` are the only two
+    # arguments interpreted (ADR-049, ADR-073).
     bypass_args: list[str] = []
     if bypass_level is not None:
         try:
@@ -115,13 +129,24 @@ def run(
             console.print(f"[red]Error:[/red] {escape(str(e))}")
             raise SystemExit(1)
 
-    exec_args = [argv0, *bypass_args, *args]
+    unattended_args: list[str] = []
+    if unattended:
+        try:
+            unattended_args = unattended_argv_or_raise(adapter, args)
+        except (UnattendedUnsupportedError, UnattendedConflictError) as e:
+            console.print(f"[red]Error:[/red] {escape(str(e))}", soft_wrap=True)
+            raise SystemExit(1)
+
+    exec_args = [argv0, *bypass_args, *unattended_args, *args]
 
     if dry_run:
         console.print(f"profile: [bold]{escape(profile_name)}[/bold]")
         console.print(f"binary:  {escape(str(binary))}")
         console.print(f"{adapter.env_var()}: {escape(str(config_dir))}")
-        console.print(f"argv:    {escape(repr(exec_args))}")
+        # soft_wrap: without a tty rich wraps at 80 columns, and the inline
+        # settings JSON pushes the line past it — a wrapped argv cannot be
+        # parsed back or pasted.
+        console.print(f"argv:    {escape(repr(exec_args))}", soft_wrap=True)
         return
 
     if sys.stdin.isatty() and not profile_override:

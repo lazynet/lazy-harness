@@ -81,9 +81,9 @@ class Bypass(StrEnum):
     profile happened to resolve.
 
     Declared as an intent rather than a flag so the adapter answers it. This is
-    deliberately one axis and not a general argv translation layer: it is the
-    only forwarded flag whose misreading is a safety property rather than a
-    usability one.
+    not a general argv translation layer: it and `--unattended` (ADR-073) are
+    the only arguments `lh run` interprets, each because misreading it is a
+    safety property rather than a usability one.
     """
 
     ENABLE = "enable"
@@ -122,6 +122,56 @@ def bypass_argv_or_raise(adapter: AgentAdapter, level: Bypass) -> list[str]:
     argv = adapter.bypass_argv(level)
     if argv is None:
         raise BypassUnsupportedError(adapter.name, level)
+    return argv
+
+
+class UnattendedUnsupportedError(RuntimeError):
+    """This agent has no measured way to deny a prompt instead of waiting on it.
+
+    Carries `agent` as an attribute for the same reason `BypassUnsupportedError`
+    does: the CLI renders the message, callers read the attribute.
+    """
+
+    def __init__(self, agent: str) -> None:
+        self.agent = agent
+        super().__init__(
+            f"{agent} has no unattended launch. Nothing was forwarded — "
+            f"started anyway, a permission prompt would still park the session."
+        )
+
+
+class UnattendedConflictError(RuntimeError):
+    """A forwarded argument repeats a flag the unattended expansion emits.
+
+    On Claude Code a repeated `--settings` does not merge: the last one wins and
+    the other is dropped without a warning, in either order. Refusing is the only
+    answer that loses neither.
+    """
+
+    def __init__(self, agent: str, flag: str, expansion: list[str]) -> None:
+        self.agent = agent
+        self.flag = flag
+        super().__init__(
+            f"--unattended on {agent} emits {flag}, and {flag} was also forwarded; "
+            f"{agent} keeps only one of them. Drop --unattended and add its value to "
+            f"your own {flag} instead: {' '.join(expansion)}"
+        )
+
+
+def unattended_argv_or_raise(adapter: AgentAdapter, forwarded: Sequence[str]) -> list[str]:
+    """The adapter's unattended flags, or a refusal naming why.
+
+    Every long flag the expansion emits is claimed exclusively: a forwarded
+    copy, as its own token or in `--flag=value` form, is refused rather than
+    letting the agent pick one of the two. Derived from the expansion itself so
+    the CLI never learns an agent's flag spelling.
+    """
+    argv = adapter.unattended_argv()
+    if argv is None:
+        raise UnattendedUnsupportedError(adapter.name)
+    for flag in (token for token in argv if token.startswith("--")):
+        if any(arg == flag or arg.startswith(f"{flag}=") for arg in forwarded):
+            raise UnattendedConflictError(adapter.name, flag, argv)
     return argv
 
 
@@ -654,6 +704,16 @@ class AgentAdapter(Protocol):
 
         The flags target the argv `lh run` builds — the agent's own top-level
         command, not a subcommand of it.
+        """
+        ...
+
+    def unattended_argv(self) -> list[str] | None:
+        """Flags that make a tool call which would prompt be denied instead,
+        with the turn continuing; `None` if no measured equivalent exists.
+
+        `None` becomes an error in `unattended_argv_or_raise`. The flags must
+        leave the profile's permission mode and rules in force — the point is
+        removing the wait, not widening or narrowing what is allowed.
         """
         ...
 
