@@ -750,7 +750,7 @@ Mechanics:
 
 1. Take the transcript path from the normalised event (`HookEvent.transcript_path`) and use it only when a file is actually there — a payload that named none, or named something that was not a non-empty string, arrives as `None`.
 2. Compute the session's context with the gauge's `context_tokens()` — the same reader, so the same answer.
-3. Return an empty `HookDecision` when the total is below the rotate line: `ROTATE_TOKENS` (400k), or 40% of the window when the payload reports one.
+3. Return an empty `HookDecision` when the total is below `ROTATE_TOKENS` (400k). This threshold is absolute and ignores the window the payload reports; the pane colour scales, the notice does not.
 4. Return an empty `HookDecision` when this session already published its notice, detected by a stamp file keyed on `session_id`. `Stop` fires every turn; without this the notice repeats for the rest of the session, which is how a warning gets tuned out.
 5. Otherwise return `HookDecision(system_message=…)` and write the stamp.
 6. It never sets a verdict and never sets `stop`, so it cannot block a `Stop`, and the adapter's exit code is always 0.
