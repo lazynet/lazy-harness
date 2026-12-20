@@ -184,6 +184,20 @@
           }
         ]
       }
+    },
+    {
+      "event": "PreSkillShellCommand",
+      "index": 0,
+      "group": {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "lh hook pre-skill-shell-security --profile personal",
+            "onFailure": "block"
+          }
+        ]
+      }
     }
   ]
 }

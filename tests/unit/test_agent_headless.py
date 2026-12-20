@@ -432,7 +432,7 @@ def _reinjected(argv: list[str]) -> dict:
     return json.loads(argv[argv.index("--settings") + 1])
 
 
-def test_tool_gate_argv_reinjects_exactly_the_pre_tool_use_groups_deploy_writes(
+def test_tool_gate_argv_reinjects_exactly_the_gate_groups_deploy_writes(
     tmp_path,  # noqa: ANN001
 ) -> None:
     """`--setting-sources ""` drops the profile's settings.json, guards included.
@@ -455,7 +455,8 @@ def test_tool_gate_argv_reinjects_exactly_the_pre_tool_use_groups_deploy_writes(
 
     reinjected = _reinjected(adapter.tool_gate_argv(entries))
 
-    assert reinjected == {"hooks": {"PreToolUse": deployed["PreToolUse"]}}
+    gates = ("PreToolUse", "PreSkillShellCommand")
+    assert reinjected == {"hooks": {event: deployed[event] for event in gates}}
     assert {"SessionStart", "Stop"} <= set(deployed), "the sample must carry non-gate events"
 
 
@@ -474,12 +475,15 @@ def test_tool_gate_argv_keeps_the_blocking_security_guard(tmp_path) -> None:  # 
     assert "Bash" in security["matcher"].split("|")
 
 
-def test_tool_gate_argv_is_empty_when_the_profile_declares_no_pre_tool_use(
+def test_tool_gate_argv_is_empty_when_the_profile_declares_no_tool_gate(
     tmp_path,  # noqa: ANN001
 ) -> None:
     from lazy_harness.agents.claude_code import ClaudeCodeAdapter
 
-    body = _GATED_CONFIG.split("[hooks.pre_tool_use]")[0] + "[hooks.pre_tool_use]\nscripts = []\n"
+    body = (
+        _GATED_CONFIG.split("[hooks.pre_tool_use]")[0]
+        + "[hooks.pre_tool_use]\nscripts = []\n\n[hooks.pre_skill_shell_command]\nscripts = []\n"
+    )
     entries = _gated_entries(tmp_path, body)
 
     assert "session_start" in entries

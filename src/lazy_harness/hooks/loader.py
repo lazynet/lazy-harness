@@ -244,6 +244,15 @@ _BUILTIN_HOOKS: dict[str, BuiltinHookSpec] = {
         blocking=True,
         operations=frozenset({Operation.RUN_COMMAND, Operation.READ_FILE, Operation.MODIFY_FILE}),
     ),
+    "pre-skill-shell-security": BuiltinHookSpec(
+        module="lazy_harness.hooks.builtins.pre_skill_shell_security",
+        # Every observed payload names `Bash`, and the matcher is tested
+        # against `tool_name` here as on `PreToolUse`.
+        matcher="Bash",
+        event="pre_skill_shell_command",
+        blocking=True,
+        operations=frozenset({Operation.RUN_COMMAND}),
+    ),
     "session-start-preflight": BuiltinHookSpec(
         module="lazy_harness.hooks.builtins.session_start_preflight",
         event="session_start",
