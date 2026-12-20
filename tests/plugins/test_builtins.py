@@ -77,7 +77,8 @@ def test_every_default_on_hook_is_registered_with_its_event() -> None:
     assert on_by_default["pre-tool-use-git-scope"] == "hooks.pre_tool_use.scripts"
     assert on_by_default["session-start-preflight"] == "hooks.session_start.scripts"
     assert on_by_default["stop-context-rotate"] == "hooks.session_stop.scripts"
-    assert len(on_by_default) == 14
+    assert on_by_default["pre-skill-shell-security"] == "hooks.pre_skill_shell_command.scripts"
+    assert len(on_by_default) == 15
 
 
 def test_the_three_any_event_hooks_are_knowingly_absent() -> None:

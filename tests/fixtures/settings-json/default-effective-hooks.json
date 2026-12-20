@@ -6,6 +6,9 @@
   "pre_compact": [
     "pre-compact"
   ],
+  "pre_skill_shell_command": [
+    "pre-skill-shell-security"
+  ],
   "pre_tool_use": [
     "pre-tool-use-security",
     "pre-tool-use-git-scope",

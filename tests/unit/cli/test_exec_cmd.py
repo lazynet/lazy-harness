@@ -304,12 +304,16 @@ def test_exec_reinjects_the_resolved_profiles_tool_gate_hooks(harness_config: Pa
     assert "lh hook pre-tool-use-security --profile work" in _reinjected_commands(argv)
 
 
-def test_exec_adds_no_settings_when_the_profile_declares_no_pre_tool_use(
+def test_exec_adds_no_settings_when_the_profile_declares_no_tool_gate(
     harness_config: Path,
 ) -> None:
     _write_agent(ECHO_AGENT)
     config = harness_config / "config.toml"
-    config.write_text(config.read_text() + "\n[hooks.pre_tool_use]\nscripts = []\n")
+    config.write_text(
+        config.read_text()
+        + "\n[hooks.pre_tool_use]\nscripts = []\n"
+        + "\n[hooks.pre_skill_shell_command]\nscripts = []\n"
+    )
 
     _, envelope = _invoke([])
 
