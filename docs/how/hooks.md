@@ -647,7 +647,7 @@ The result becomes a traffic light published as pane metadata:
 | 400k and above | `🔴 673k rotar` |
 
 Those absolute lines apply when the payload does not name the window (`SessionStart`,
-`SessionEnd`, Claude Code older than 2.1.345, other agents). When a `Stop` or `PostToolUse`
+Claude Code older than 2.1.345, other agents). When a `Stop` or `PostToolUse`
 payload carries `context_window.context_window_size`, the lines scale to it: amber at 30% of
 the window and red at 40%. On a 1M window that is 300k and 400k; on a 200k window, 60k and 80k.
 A missing, non-integer or non-positive size is ignored and the absolute lines apply.

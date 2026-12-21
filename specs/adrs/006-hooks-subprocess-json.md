@@ -101,7 +101,7 @@ of the five was the one left stale. Grep the mechanism, not the identifier.
   adapter was never on the path a hook *ran* on, so eighteen builtins each
   carried one agent's wire format — the defect ADR-041 exists to fix, and the
   reason three builtins were migrated onto a typed event contract rather than
-  none. Step 5 closed on 2026-09-16 and the bullet is true for all eighteen then, and nineteen since #469:
+  none. Step 5 closed on 2026-09-16 and the bullet is true for all eighteen then, nineteen since #469, and twenty since #610:
   every builtin exposes `main(event: HookEvent) -> HookDecision`, with
   `test_every_builtin_main_takes_an_event_and_returns_a_decision` in
   `tests/unit/hooks/test_builtin_registry.py` asserting that contract over the
