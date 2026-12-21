@@ -327,6 +327,23 @@ desde `:367-369` cuando el step 3 insertó los helpers de merge arriba de la cla
 
 ## Open — Prioridad ALTA
 
+### Ocho evasiones de la denylist pasan `pre-tool-use-security` y `pre-skill-shell-security`
+
+**Por qué:** probando #610 (guard de seguridad sobre el shell inline de los skills) salieron ocho comandos destructivos o exfiltradores que ninguno de los dos guards bloquea. Son huecos preexistentes de la denylist, compartidos con el guard de Bash, y #610 no los introdujo ni los arregla: la denylist razona sobre la posición del comando en el texto, no sobre lo que el shell va a ejecutar.
+
+**Fuente:** medido durante #610, alimentando cada string a ambos guards; todos salieron con exit 0 (no bloquea). Mecanismos:
+
+- Sustitución de comando: `$(echo rm) -rf /` y la variante con backticks `` `echo rm` -rf / ``.
+- Indirección por variable: `X=rm; $X -rf /`.
+- One-liner de intérprete: `python3 -c 'shutil.rmtree("/")'`.
+- Payload codificado hacia el shell: `echo <b64> | base64 -d | sh` y `printf 'rm -rf /' | sh`.
+- Lectura de credenciales por copia: `cp ~/.aws/credentials /tmp/x`.
+- Posiciones de comando no cubiertas: grupo con llaves `{ rm -rf /; }` y sentencia compuesta `if true; then rm -rf /; fi`.
+
+**Acción:** decidir primero el alcance: una denylist textual no puede cerrar la sustitución, la indirección ni los intérpretes sin parsear el shell, así que la alternativa honesta es declarar el límite en el ADR del guard y cubrir sólo lo cerrable (brace group, compound statements, `cp`/`mv` sobre paths de credenciales). Cualquier cierre lleva un test por string en ambas direcciones (bloquea el malo, deja pasar el benigno parecido) y se corre contra los dos guards a la vez, porque comparten el token layer.
+
+---
+
 ### Un flag de force citado o escapado esquiva la regla de `git add` forzado
 
 **Por qué:** medido el 2026-09-30 contra `main` @ `4e9f577c` y contra el `main` previo a #491, con el mismo resultado: la regla de `git add` forzado del `pre_tool_use_security` matchea el flag sólo en su grafía desnuda. Con el flag entre comillas o precedido de una barra invertida, el shell lo entrega a git idéntico después de quitar las comillas, y el guard no lo ve — ni la regex ni el token layer. Es la misma familia que las evasiones que cerró #477 (el guard juzga la grafía, no lo que git recibe); #491 no la abre ni la cierra.
@@ -691,7 +708,7 @@ rompe releases, no docs.
 
 ### Otros dos eventos emiten JSON para un `hookEventName` que la unión no tiene
 
-**Por qué:** la Task 1 del step 5 arregló `pre_compact`, que serializaba `hookSpecificOutput` para un evento sin variante en la unión. Cruzando la enumeración que [ADR-036](adrs/036-compact-hooks-use-real-channels.md) §Context leyó del bundle 2.1.234 contra `_HOOK_EVENTS` (`agents/claude_code.py:106-117`; la referencia anterior, `:75-86`, quedó vieja al crecer el archivo), quedan **dos** nombres nativos más que no figuran en esa lista: `PostCompact` y **`SessionEnd`**. El ADR nombra `PreCompact` y `PostCompact` explícitamente; que `SessionEnd` también falte no lo registró nadie.
+**Por qué:** la Task 1 del step 5 arregló `pre_compact`, que serializaba `hookSpecificOutput` para un evento sin variante en la unión. Cruzando la enumeración que [ADR-036](adrs/036-compact-hooks-use-real-channels.md) §Context leyó del bundle 2.1.234 contra `_HOOK_EVENTS` (`agents/claude_code.py`, citado por nombre porque las referencias por línea envejecen al crecer el archivo), quedan **dos** nombres nativos más que no figuran en esa lista: `PostCompact` y **`SessionEnd`**. El ADR nombra `PreCompact` y `PostCompact` explícitamente; que `SessionEnd` también falte no lo registró nadie. #610 mapeó además `PreSkillShellCommand` e `Interrupt`, que tampoco están en la lista de 2.1.234, así que la re-lectura de la unión contra un binario actual debe contarlos también.
 
 **Fuente:** medido el 2026-09-15 contra el adapter ya arreglado, corriendo `format_hook_output` con `HookDecision(additional_context="ctx")` sobre cada evento cuyo `native_name` no está en la unión del ADR:
 

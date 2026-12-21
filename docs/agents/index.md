@@ -87,7 +87,7 @@ a permission prompt instead of waiting:
 
 | Claude Code | Codex | Copilot |
 |---|---|---|
-| `--settings '{"permissions": {"denyInsteadOfPrompting": true}}'` | ❌ | ❌ |
+| `--settings '{"permissions": {"denyInsteadOfPrompting": true}}'` | — | — |
 
 Unsupported is an error naming the agent. Full reasoning: [`lh run
 --unattended`](../reference/cli.md#-unattended-deny-a-permission-prompt-instead-of-waiting-on-it)

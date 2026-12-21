@@ -123,7 +123,7 @@ written and neither describes a hook that still exists.
 `PostCompact` executor returns only a user-facing display message, so a hook on
 that event cannot reach the model at all — the event-map fix this ADR records
 wired up a hook whose output channel turned out to be a dead end.
-`sorted(_BUILTIN_HOOKS)` returned eighteen names as of 2026-08-18 (nineteen since #469) and none of them is
+`sorted(_BUILTIN_HOOKS)` returned eighteen names as of 2026-08-18 (nineteen since #469, twenty since #610) and none of them is
 `post-compact`. The `post_compact` → `PostCompact` mapping stays in
 `ClaudeCodeAdapter` deliberately, so an operator can still attach a hook of their
 own to the event; post-compaction continuity lives in `context-inject` on the

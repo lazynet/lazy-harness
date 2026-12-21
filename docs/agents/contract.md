@@ -95,7 +95,7 @@ grep missed two sites written as conditional expressions.
 `AgentAdapter` is a `Protocol`. The required members cover identification
 (`name`, `config_dir`, `env_var`, `resolve_binary`, `process_name`), hooks
 (`supported_hooks`, `hook_events`, `parse_hook_input`, `format_hook_output`),
-launch (`bypass_argv`), and the places the harness reads or writes
+launch (`bypass_argv`, `unattended_argv`), and the places the harness reads or writes
 (`system_docs`, `skill_root`, `mcp_config_file`, `session_dirs`,
 `credentials_file`, `global_config_link`, `default_home`). `default_home` is
 where the agent keeps state with no profile — the last resort of runtime-dir
