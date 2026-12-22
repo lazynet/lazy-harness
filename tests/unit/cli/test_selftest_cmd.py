@@ -46,3 +46,16 @@ def test_selftest_reports_loop_event_attribution_by_name(tmp_path: Path, monkeyp
         "session-closed-project",
         "profile-recorded",
     } <= names, sorted(names)
+
+
+def test_selftest_refuses_fix_instead_of_ignoring_it(tmp_path: Path, monkeypatch) -> None:
+    """No check can repair anything, so accepting `--fix` promised a repair that never ran."""
+    monkeypatch.setenv("LH_CONFIG_DIR", str(tmp_path))
+
+    from lazy_harness.cli.main import cli
+
+    result = CliRunner().invoke(cli, ["selftest", "--fix"])
+
+    assert result.exit_code == 2, result.output
+    assert "No such option" in result.output
+    assert "--fix" in result.output

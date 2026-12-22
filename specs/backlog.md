@@ -884,11 +884,6 @@ Evolution 2026-12-22). El job semanal del CT no usa este comando: `lazy-vault` t
 propio decay. **Acción:** decidir si
 la edad sale de la última línea de `## Also seen`; si sí, con TDD. Prioridad BAJA.
 
-### `lh selftest --fix` no hace nada
-
-**Por qué:** `cli/selftest_cmd.py` declara el flag y nunca lee el parámetro; el `--help`
-promete reparar. **Acción:** sacarlo o implementarlo, con TDD. Prioridad BAJA.
-
 ### `memory/engram.py:run_engram()` no tiene callers
 
 **Por qué:** encontrado por el inventario de la migración a 2.1.0; ningún

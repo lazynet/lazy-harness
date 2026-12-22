@@ -937,12 +937,11 @@ The `loop-events` group goes further than the others: it builds a throwaway git 
 
 The `scheduler` group's `units-stale` check compares each installed job against what the current version would write, and warns naming the jobs that differ. A plist, a timer unit and a crontab block are written once and read for months, so they outlive the code that produced them: a job can be installed, loaded and counted while carrying an environment or a schedule this version no longer generates. Re-run `lh scheduler install` to refresh them.
 
-`--json` switches to machine-readable output. `--fix` is accepted, but does nothing yet.
+`--json` switches to machine-readable output.
 
 ```bash
 lh selftest
 lh selftest --json
-lh selftest --fix
 ```
 
 ## `lh status`

@@ -24,8 +24,7 @@ from lazy_harness.selftest.runner import SelftestRunner
 
 @click.command("selftest")
 @click.option("--json", "as_json", is_flag=True, help="Output results as JSON.")
-@click.option("--fix", is_flag=True, help="Attempt to repair fixable issues.")
-def selftest(as_json: bool, fix: bool) -> None:
+def selftest(as_json: bool) -> None:
     """Validate the lazy-harness installation end-to-end."""
     cfg_path = config_file()
     runner = SelftestRunner(
