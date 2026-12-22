@@ -1532,3 +1532,85 @@ def test_ingest_and_exec_price_a_mixed_haiku_5_5_session_alike(tmp_path: Path) -
         tmp_path / "lazy" / "projects", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", load_pricing()
     )
     assert exec_cost.cost_usd == pytest.approx(row["cost"])
+
+
+def _effort_msg(effort: str | None, msg_id: str) -> dict:
+    msg = _assistant_msg(inp=100, out=50, msg_id=msg_id)
+    if effort is not None:
+        msg["effort"] = effort
+    return msg
+
+
+@pytest.mark.parametrize(
+    ("efforts", "expected"),
+    [
+        (["medium", "medium"], "medium"),
+        (["medium", "low"], "mixed"),
+        ([None, "medium"], "medium"),
+        ([None, None], ""),
+    ],
+)
+def test_ingest_stores_the_effort_a_session_ran_at(
+    tmp_path: Path, efforts: list[str | None], expected: str
+) -> None:
+    """One row spans many turns, so disagreement is named rather than resolved."""
+    from lazy_harness.monitoring.db import MetricsDB
+    from lazy_harness.monitoring.ingest import ingest_profile
+    from lazy_harness.monitoring.pricing import load_pricing
+    from lazy_harness.plugins.contracts import MetricEvent, SinkWriteResult
+
+    class _Capture:
+        name = "capture"
+
+        def __init__(self) -> None:
+            self.events: list[MetricEvent] = []
+
+        def write(self, event: MetricEvent) -> SinkWriteResult:
+            self.events.append(event)
+            return SinkWriteResult.ok()
+
+    prof = _profile(tmp_path, "lazy")
+    _write_session(
+        prof.config_dir / "projects",
+        "-Users-foo-repos-demo",
+        "33333333-4444-5555-6666-777777777777",
+        [_effort_msg(effort, f"m{i}") for i, effort in enumerate(efforts)],
+    )
+    sink = _Capture()
+    db = MetricsDB(tmp_path / "metrics.db")
+    ingest_profile(prof, db, load_pricing(), sinks=[sink])
+    (row,) = db.query_stats(period="all")
+    db.close()
+
+    assert row["effort"] == expected
+    assert [e.effort for e in sink.events] == [expected]
+
+
+def test_a_reingest_still_reprices_a_row_the_sqlite_sink_wrote(tmp_path: Path) -> None:
+    """Both writers must claim the same schema version.
+
+    The upsert keeps a stored cost when the incoming version is lower, so an
+    ingest entry stamped below the sink's event would freeze every price.
+    """
+    from lazy_harness.monitoring.db import MetricsDB
+    from lazy_harness.monitoring.ingest import ingest_profile
+    from lazy_harness.monitoring.pricing import load_pricing
+    from lazy_harness.monitoring.sinks.sqlite_local import SqliteLocalSink
+
+    prof = _profile(tmp_path, "lazy")
+    _write_session(
+        prof.config_dir / "projects",
+        "-Users-foo-repos-demo",
+        "33333333-4444-5555-6666-777777777777",
+        [_effort_msg("medium", "m1")],
+    )
+    db = MetricsDB(tmp_path / "metrics.db")
+    ingest_profile(prof, db, load_pricing(), sinks=[SqliteLocalSink(db=db)])
+    before = db.query_stats(period="all")[0]["cost"]
+    doubled = {m: {k: v * 2 for k, v in r.items()} for m, r in load_pricing().items()}
+    ingest_profile(prof, db, doubled)
+    after = db.query_stats(period="all")[0]["cost"]
+    db.close()
+
+    assert before > 0
+    assert after == pytest.approx(before * 2)

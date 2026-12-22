@@ -12,6 +12,7 @@ prices Anthropic rows and ADR-067 derives the context class, so it no longer
 holds.)*
 **Supersedes:** —
 **Superseded by:** —
+**Amended by:** ADR-074 — v5 appends `effort`
 **Amended by:** ADR-067 — the context class is derived from the gross prompt
 when a reader supplies none, so a known model no longer stays `unknown_tier`
 for want of reader evidence.

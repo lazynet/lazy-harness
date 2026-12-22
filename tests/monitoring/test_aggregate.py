@@ -94,6 +94,7 @@ def test_every_documented_dimension_is_supported() -> None:
         "host",
         "workload",
         "agent",
+        "effort",
     }
 
 
@@ -320,8 +321,8 @@ def test_aggregate_groups_by_workload() -> None:
     assert by_workload == {"vault-pass": 3.0, "unknown": 4.0}
 
 
-def test_host_workload_and_agent_are_filterable() -> None:
-    assert set(FILTERABLE) == {"profile", "project", "model", "host", "workload", "agent"}
+def test_every_string_dimension_is_filterable() -> None:
+    assert set(FILTERABLE) == {"profile", "project", "model", "host", "workload", "agent", "effort"}
 
 
 def test_aggregate_filters_by_workload() -> None:

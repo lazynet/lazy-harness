@@ -21,8 +21,8 @@ Everything the command does comes from two independent choices.
 
 **`--by` picks the dimensions you break the numbers down by.** It is repeatable,
 and the order you pass the flags is the order of the columns. Available
-dimensions: `profile`, `project`, `model`, `host`, `workload`, `agent`, `day`,
-`week`, `month`.
+dimensions: `profile`, `project`, `model`, `host`, `workload`, `agent`, `effort`,
+`day`, `week`, `month`.
 
 `host` is the machine that produced the sessions, stamped by whichever machine
 ingested them. `workload` is the label a caller passed to `lh exec --workload`, or
@@ -38,6 +38,10 @@ figure of `lh status tokens`, `lh metrics status`, and the launch-to-session
 ratio), so an `inference:distill` group reports `0` sessions. `agent` is the adapter
 that produced the row (`claude-code`, `codex`, `copilot`) — a permanent,
 stamped dimension, never re-derived from the profile's current config.
+`effort` is the reasoning effort the transcript recorded (`low`, `medium`,
+`high` and so on). A row covers one session and one model, so a session that
+changed level, or whose subagents ran at another one on the same model, reads
+`mixed`. Rows that never recorded one group under `unknown`.
 
 **`--period` picks the rows that get counted at all.** It takes the four
 keywords (`today`, `week`, `month`, `all`) plus a rolling window (`30d`), a
@@ -110,6 +114,15 @@ A filter narrows the rows; it does not add a column. Combine the two freely:
 ```bash
 lh status tokens --profile work --by week
 ```
+
+### Did the new model version cost more?
+
+```bash
+lh status tokens --by model --by effort --model opus --period 30d
+```
+
+Compare rows with the same `effort`: a different level changes the cost as much
+as a different model does.
 
 ### What did last Tuesday cost?
 

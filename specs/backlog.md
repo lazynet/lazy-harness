@@ -380,6 +380,17 @@ reportó como discrepancia real. **Acción:** distinguir «label desconocido» d
 «no pude preguntar», y devolver `UNKNOWN` con la razón en el segundo caso.
 Prioridad BAJA.
 
+### El ingest no lee los rollouts que Codex comprime a `.jsonl.zst`
+
+Medido el 2026-12-22: 1216 rollouts comprimidos contra unos 50 en `.jsonl` en un host de escritorio.
+`CodexAdapter.locate_sessions` busca `rollout-*.jsonl`, así que una sesión comprimida conserva la
+fila que tenía. Consecuencia concreta: 68 sesiones de `gpt-6.2-sol` y `gpt-6.1-terra` quedaron
+`unknown_model` después de sumar sus tarifas, y no se pueden repreciar ni completar con `effort`.
+Además, 30 comprimidos no tienen fila; se abrió uno y solo traía `session_meta`, el resto no se miró.
+Arreglo: aceptar `.jsonl.zst` en `locate_sessions` y `read`, sin contar dos veces una sesión que
+exista en los dos formatos. `compression.zstd` está en la stdlib recién desde Python 3.14 y el
+paquete soporta 3.11, así que hace falta una dependencia o un fallback explícito.
+
 ### Graphify está disponible y casi no se usa
 
 **Por qué:** en repos con grafo, en los siete días al 2026-09-24, 23 de 398

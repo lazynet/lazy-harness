@@ -84,7 +84,7 @@ Cache rates follow the published multipliers, relative to the model's base input
 
 | Bucket | Field | Multiplier |
 | --- | --- | --- |
-| Cache read (hit) | `cache_read` | 0.1× (0.05× on Opus 5.5 and Sonnet 5.5; 0.025× on Fable 5.1 and Mythos 5.1) |
+| Cache read (hit) | `cache_read` | 0.1× (0.05× on Opus and Sonnet 5.5 and 5.6; 0.025× on Fable and Mythos 5.1 and 5.2) |
 | 5-minute TTL write | `cache_create` | 1.25× |
 | 1-hour TTL write | `cache_create_1h` | 2× |
 

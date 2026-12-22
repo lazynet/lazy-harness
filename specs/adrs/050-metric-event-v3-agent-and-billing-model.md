@@ -4,6 +4,7 @@
 **Date:** 2026-09-16
 **Supersedes:** —
 **Superseded by:** —
+**Amended by:** ADR-061 and ADR-074 — `METRIC_EVENT_SCHEMA_VERSION` is now 5; `plugins/contracts.py` is the current value
 **Related:** ADR-037 (metric event v2 — host and workload, the schema-append mechanism this ADR reuses), ADR-045 (the credential boundary), ADR-004 (agent adapter pattern)
 
 ## Context

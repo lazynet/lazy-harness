@@ -72,6 +72,7 @@ from lazy_harness.monitoring.pricing import (
 )
 from lazy_harness.plugins.contracts import (
     METRIC_EVENT_SCHEMA_VERSION,
+    MIXED_EFFORT,
     MetricEvent,
 )
 
@@ -225,6 +226,7 @@ def ingest_profile(
                         "cache_create": 0,
                         "cache_create_1h": 0,
                         "by_class": {},
+                        "efforts": set(),
                         "date": session_date,
                         "project": identity.project or "",
                         "api_equivalent_cost": 0.0,
@@ -233,6 +235,8 @@ def ingest_profile(
                         "api_equivalent_complete": True,
                     }
                     aggregated[key] = agg
+                if event.effort:
+                    agg["efforts"].add(event.effort)
                 usage = event.usage
                 agg["input"] += usage.input_tokens or 0
                 agg["output"] += usage.output_tokens or 0
@@ -340,6 +344,8 @@ def ingest_profile(
         # the column would cost a schema migration and a wire-format bump
         # for a distinction no reader consumes.
         cache_create_total = agg["cache_create"] + agg["cache_create_1h"]
+        efforts: set[str] = agg["efforts"]
+        effort = MIXED_EFFORT if len(efforts) > 1 else next(iter(efforts), "")
         entries.append(
             {
                 "session": session_id,
@@ -359,6 +365,7 @@ def ingest_profile(
                 "api_equivalent_cost": api_equivalent_cost,
                 "api_equivalent_status": agg["api_equivalent_status"],
                 "api_price_basis": agg["api_price_basis"],
+                "effort": effort,
             }
         )
         events.append(
@@ -390,6 +397,7 @@ def ingest_profile(
                 api_equivalent_cost=api_equivalent_cost,
                 api_equivalent_status=agg["api_equivalent_status"],
                 api_price_basis=agg["api_price_basis"],
+                effort=effort,
             )
         )
 

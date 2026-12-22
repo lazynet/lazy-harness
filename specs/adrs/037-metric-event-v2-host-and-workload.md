@@ -5,6 +5,7 @@
 **Implemented:** 2026-08-31 (PR #225) — `METRIC_EVENT_SCHEMA_VERSION = 2` with `host` and `workload` on `MetricEvent` (`plugins/contracts.py`), `core/identity.py:resolve_host`, the `session_attribution` table with `set_attribution` / `backfill_host` (`monitoring/db.py`), the session id `lh exec` pins before spawning, and `lh exec --workload` / `LH_WORKLOAD`.
 **Supersedes:** —
 **Superseded by:** —
+**Amended by:** ADR-050, ADR-061 and ADR-074 — `METRIC_EVENT_SCHEMA_VERSION` is now 5; `plugins/contracts.py` is the current value
 **Related:** ADR-012 (SQLite monitoring), ADR-032 (agent adapter completeness), ADR-035 (capability registry)
 
 ## Context

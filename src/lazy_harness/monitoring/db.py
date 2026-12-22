@@ -21,6 +21,14 @@ if TYPE_CHECKING:
 
 
 def _stats_schema_version(entry: Mapping[str, object]) -> int:
+    """The `MetricEvent` version an entry's keys amount to.
+
+    It has to reach the version the sinks stamp: the upserts keep a stored
+    cost over a lower-versioned one, so an ingest entry that lagged behind
+    would never reprice the row its own sink wrote.
+    """
+    if "effort" in entry:
+        return 5
     enriched = {
         "billed_cost",
         "billed_cost_source",
@@ -271,6 +279,7 @@ class MetricsDB:
                 api_equivalent_cost REAL,
                 api_equivalent_status TEXT,
                 api_price_basis TEXT,
+                effort TEXT NOT NULL DEFAULT '',
                 event_schema_version INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(session, model)
             )
@@ -439,6 +448,10 @@ class MetricsDB:
             self._conn.execute("ALTER TABLE session_stats ADD COLUMN api_equivalent_status TEXT")
         if "api_price_basis" not in cols:
             self._conn.execute("ALTER TABLE session_stats ADD COLUMN api_price_basis TEXT")
+        if "effort" not in cols:
+            self._conn.execute(
+                "ALTER TABLE session_stats ADD COLUMN effort TEXT NOT NULL DEFAULT ''"
+            )
         if "event_schema_version" not in cols:
             self._conn.execute(
                 "ALTER TABLE session_stats ADD COLUMN event_schema_version "
@@ -467,8 +480,8 @@ class MetricsDB:
                 (session, date, model, profile, project, input_tokens, output_tokens,
                  cache_read, cache_create, cost, agent, billing_model, billed_cost,
                  billed_cost_source, api_equivalent_cost, api_equivalent_status,
-                 api_price_basis, event_schema_version)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 api_price_basis, effort, event_schema_version)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(session, model) DO UPDATE SET
                     date=excluded.date,
                     profile=excluded.profile,
@@ -501,6 +514,9 @@ class MetricsDB:
                     api_price_basis=CASE
                         WHEN excluded.event_schema_version >= session_stats.event_schema_version
                         THEN excluded.api_price_basis ELSE session_stats.api_price_basis END,
+                    effort=CASE
+                        WHEN excluded.event_schema_version >= session_stats.event_schema_version
+                        THEN excluded.effort ELSE session_stats.effort END,
                     event_schema_version=MAX(
                         session_stats.event_schema_version, excluded.event_schema_version
                     )""",
@@ -522,6 +538,7 @@ class MetricsDB:
                     entry.get("api_equivalent_cost"),
                     entry.get("api_equivalent_status"),
                     basis_json,
+                    entry.get("effort", ""),
                     _stats_schema_version(entry),
                 ),
             )
@@ -556,8 +573,8 @@ class MetricsDB:
                  input_tokens, output_tokens, cache_read, cache_create, cost,
                  user_id, tenant_id, event_id, host, workload, agent, billing_model,
                  billed_cost, billed_cost_source, api_equivalent_cost,
-                 api_equivalent_status, api_price_basis, event_schema_version)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 api_equivalent_status, api_price_basis, effort, event_schema_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(session, model) DO UPDATE SET
                 date=excluded.date,
                 profile=excluded.profile,
@@ -594,6 +611,9 @@ class MetricsDB:
                 api_price_basis=CASE
                     WHEN excluded.event_schema_version >= session_stats.event_schema_version
                     THEN excluded.api_price_basis ELSE session_stats.api_price_basis END,
+                effort=CASE
+                    WHEN excluded.event_schema_version >= session_stats.event_schema_version
+                    THEN excluded.effort ELSE session_stats.effort END,
                 event_schema_version=MAX(
                     session_stats.event_schema_version, excluded.event_schema_version
                 )
@@ -621,6 +641,7 @@ class MetricsDB:
                 event.api_equivalent_cost,
                 event.api_equivalent_status,
                 basis_json,
+                event.effort,
                 event.schema_version,
             ),
         )
@@ -841,8 +862,8 @@ class MetricsDB:
                     (session, date, model, profile, project, input_tokens, output_tokens,
                      cache_read, cache_create, cost, agent, billing_model, billed_cost,
                      billed_cost_source, api_equivalent_cost, api_equivalent_status,
-                     api_price_basis, event_schema_version)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                     api_price_basis, effort, event_schema_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         entry["session"],
                         entry["date"],
@@ -861,6 +882,7 @@ class MetricsDB:
                         entry.get("api_equivalent_cost"),
                         entry.get("api_equivalent_status"),
                         basis_json,
+                        entry.get("effort", ""),
                         _stats_schema_version(entry),
                     ),
                 )
@@ -903,6 +925,7 @@ class MetricsDB:
                 "api_equivalent_cost": r["api_equivalent_cost"],
                 "api_equivalent_status": r["api_equivalent_status"],
                 "api_price_basis": r["api_price_basis"],
+                "effort": r["effort"],
             }
             for r in rows
         ]

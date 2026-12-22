@@ -376,6 +376,19 @@ def _turn_context_model(entry: dict) -> str | None:
     return model if isinstance(model, str) and model else None
 
 
+def _turn_context_effort(entry: dict) -> str | None:
+    """The reasoning effort a `turn_context` line declares, or None.
+
+    Measured 2026-12-22 on a codex-cli 0.179.0 rollout: `payload.effort` sits
+    beside `payload.model` on the same line.
+    """
+    payload = entry.get("payload")
+    if not isinstance(payload, dict):
+        return None
+    effort = payload.get("effort")
+    return effort if isinstance(effort, str) and effort else None
+
+
 def _charged_input(usage: dict) -> int | None:
     """The input Codex charged at full rate: its `input_tokens` less the cache.
 
@@ -1541,6 +1554,7 @@ class CodexAdapter:
         except OSError:
             return
         carried_model: str | None = None
+        carried_effort: str | None = None
         with handle:
             for raw_line in handle:
                 line = raw_line.strip()
@@ -1555,21 +1569,26 @@ class CodexAdapter:
                 if not isinstance(entry, dict):
                     continue
                 if entry.get("type") == "turn_context":
-                    # Read for one field and delivered as nothing: no signal is
+                    # Read for two fields and delivered as nothing: no signal is
                     # defined over it. A context naming no usable model leaves
                     # the previous one standing rather than blanking it — the
                     # turns it introduces did run on something.
                     declared = _turn_context_model(entry)
                     if declared is not None:
                         carried_model = declared
+                    # Unlike the model, an absent effort clears the last one:
+                    # the turn ran at some level nobody named.
+                    carried_effort = _turn_context_effort(entry)
                     continue
-                yield from self._events_from(entry, carried_model)
+                yield from self._events_from(entry, carried_model, carried_effort)
 
-    def _events_from(self, entry: dict, model: str | None = None) -> Iterator[TranscriptEvent]:
+    def _events_from(
+        self, entry: dict, model: str | None = None, effort: str | None = None
+    ) -> Iterator[TranscriptEvent]:
         """Every event one rollout line carries — at most one, in this format.
 
-        `model` is what the last `turn_context` declared, carried forward by
-        `read()`; `None` until one has been seen.
+        `model` and `effort` are what the last `turn_context` declared, carried
+        forward by `read()`; `None` until one has been seen.
 
         A rollout is two interleaved streams, and **the same fact appears in
         both**: the model's own `response_item` items and the UI's `event_msg`
@@ -1593,7 +1612,7 @@ class CodexAdapter:
         if kind == "response_item":
             yield from self._response_item_events(entry, payload, when, model)
         elif kind == "token_usage_record":
-            yield from self._usage_events(entry, payload, when, model)
+            yield from self._usage_events(entry, payload, when, model, effort)
 
     def _response_item_events(
         self, entry: dict, payload: dict, when: datetime | None, model: str | None = None
@@ -1641,7 +1660,12 @@ class CodexAdapter:
         )
 
     def _usage_events(
-        self, entry: dict, payload: dict, when: datetime | None, model: str | None = None
+        self,
+        entry: dict,
+        payload: dict,
+        when: datetime | None,
+        model: str | None = None,
+        effort: str | None = None,
     ) -> Iterator[TranscriptEvent]:
         """`usage` — this turn's accounting — and not the two running totals.
 
@@ -1692,6 +1716,7 @@ class CodexAdapter:
                 cache_creation_tokens=_as_int(usage.get("cache_write_input_tokens")),
             ),
             model=model,
+            effort=effort,
             message_id=response_id if isinstance(response_id, str) and response_id else None,
             raw=entry,
         )
