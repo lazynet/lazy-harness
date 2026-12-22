@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from lazy_harness.agents.base import TranscriptReader
+from lazy_harness.agents.transcript_files import COMPRESSED_SUFFIX, open_transcript
 
 
 def session_subdir(agent: Any, key: str) -> str:
@@ -96,7 +97,7 @@ def transcript_health(agent: Any, config_dir: Path) -> TranscriptHealth:
     The absence of a location is answered **first**, and it has to be: the
     ordering is what keeps the `Path(x) / ""` trap out of the answer.
 
-    Matching `*.jsonl` rather than any directory entry is the second half of
+    Matching `*.jsonl[.zst]` rather than any directory entry is the second half of
     the same fix — Codex keeps a `session-store.db` beside its rollouts, and a
     check for "anything at all" calls that unread transcript data.
     """
@@ -104,7 +105,10 @@ def transcript_health(agent: Any, config_dir: Path) -> TranscriptHealth:
     if sessions is None:
         return TranscriptHealth.NO_LOCATION
     try:
-        has_data = sessions.is_dir() and any(sessions.rglob("*.jsonl"))
+        has_data = sessions.is_dir() and any(
+            path.name.endswith((".jsonl", ".jsonl" + COMPRESSED_SUFFIX))
+            for path in sessions.rglob("*.jsonl*")
+        )
     except OSError:
         # An unreadable directory is not a declaration; report what we could
         # not see as absent data rather than raising out of a health check.
@@ -121,7 +125,7 @@ def transcript_cwd(path: Path, max_lines: int = 200) -> Path | None:
     project; the hook payload's cwd is wherever the session ended up.
     """
     try:
-        with path.open("r", encoding="utf-8", errors="replace") as handle:
+        with open_transcript(path) as handle:
             for number, raw in enumerate(handle):
                 if number >= max_lines:
                     break

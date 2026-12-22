@@ -37,6 +37,7 @@ import shlex
 import shutil
 import tomllib
 from datetime import datetime
+from itertools import chain
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -58,6 +59,11 @@ from lazy_harness.agents.base import (
     TranscriptEvent,
     Verdict,
     WriteOp,
+)
+from lazy_harness.agents.transcript_files import (
+    COMPRESSED_SUFFIX,
+    open_transcript,
+    transcript_stem,
 )
 from lazy_harness.core.paths import expand_path
 
@@ -326,6 +332,8 @@ _TOOL_OPERATIONS: dict[str, Operation] = {
 # guess this adapter exists to avoid.
 
 _ROLLOUT_GLOB = "rollout-*.jsonl"
+# What Codex turns an idle rollout into (evidence §5.6).
+_COMPRESSED_ROLLOUT_GLOB = _ROLLOUT_GLOB + COMPRESSED_SUFFIX
 # The uuid v7 that closes a rollout's file name. Measured: it equals
 # `session_meta.id` in 15/15 rollouts, so the session is identifiable without
 # opening the file — which matters on a tree of thousands.
@@ -1448,7 +1456,7 @@ class CodexAdapter:
         return {Signal.MESSAGES, Signal.TOOL_CALLS, Signal.TOKEN_USAGE}
 
     def locate_sessions(self, config_dir: Path, since: datetime | None) -> Iterator[Path]:
-        """`<config_dir>/sessions/**/rollout-*.jsonl`, filtered by modification time.
+        """`<config_dir>/sessions/**/rollout-*.jsonl[.zst]`, filtered by modification time.
 
         **Modification time, not the timestamp in the file name.** The name
         carries `rollout-<YYYY-MM-DD>T<HH-MM-SS>-<uuid>.jsonl`, and that stamp
@@ -1461,13 +1469,20 @@ class CodexAdapter:
         Order is the filesystem's and is not promised; yielding as the walk
         proceeds is what keeps a sessions tree of thousands of files from being
         materialised to answer "any since Monday".
+
+        A session on disk in both formats is yielded once, as the plain file:
+        that is the one Codex appends to, so the `.zst` can only be older.
         """
         root = config_dir / (self.session_dirs()["sessions"] or "sessions")
         cutoff = since.timestamp() if since is not None else None
         try:
-            for path in root.glob(f"**/{_ROLLOUT_GLOB}"):
+            for path in chain(
+                root.glob(f"**/{_ROLLOUT_GLOB}"), root.glob(f"**/{_COMPRESSED_ROLLOUT_GLOB}")
+            ):
                 try:
                     if not path.is_file():
+                        continue
+                    if path.suffix == COMPRESSED_SUFFIX and path.with_suffix("").is_file():
                         continue
                     if cutoff is not None and path.stat().st_mtime < cutoff:
                         continue
@@ -1499,12 +1514,13 @@ class CodexAdapter:
         """
         from lazy_harness.core.project_identity import repo_name
 
-        match = _ROLLOUT_SESSION.match(path.stem)
-        session_id = match.group("session") if match else path.stem
+        stem = transcript_stem(path)
+        match = _ROLLOUT_SESSION.match(stem)
+        session_id = match.group("session") if match else stem
 
         project: str | None = None
         try:
-            with path.open("r", encoding="utf-8", errors="replace") as handle:
+            with open_transcript(path) as handle:
                 for raw_line in handle:
                     line = raw_line.strip()
                     if not line:
@@ -1533,9 +1549,9 @@ class CodexAdapter:
         it starts still judges the file as of the moment it decides; and a
         consumer looking for one marker stops at the first hit.
 
-        `errors="replace"` rather than a strict decode: one byte Codex failed to
-        write cleanly would otherwise raise mid-iteration and cost every line
-        after it.
+        One byte Codex failed to write cleanly does not cost every line after
+        it, but a damaged `.zst` raises `OSError`: what follows the damage is
+        lost, and ending quietly would pass a partial session off as whole.
 
         **One event here depends on a line already passed.** No usage record
         names the model; `turn_context` does, on its own line, earlier. So the
@@ -1550,7 +1566,7 @@ class CodexAdapter:
         under another session's name.
         """
         try:
-            handle = path.open("r", encoding="utf-8", errors="replace")
+            handle = open_transcript(path)
         except OSError:
             return
         carried_model: str | None = None

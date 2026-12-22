@@ -1060,6 +1060,27 @@ def test_ingest_meters_a_codex_rollout_through_its_reader(tmp_path: Path) -> Non
     db.close()
 
 
+def test_compressing_a_codex_rollout_updates_its_row_instead_of_adding_one(tmp_path: Path) -> None:
+    from lazy_harness.agents.codex import CodexAdapter
+    from lazy_harness.monitoring.db import MetricsDB
+    from lazy_harness.monitoring.ingest import ingest_profile
+    from lazy_harness.monitoring.pricing import load_pricing
+    from tests.zstd_files import compress_in_place
+
+    prof = _codex_profile(tmp_path)
+    path = _write_rollout(prof, "aaa", _codex_turn(), _codex_usage("r1", 100, 50))
+    db = MetricsDB(tmp_path / "m.db")
+    ingest_profile(prof, db, load_pricing(), agent=CodexAdapter())
+    before = db.query_stats(period="all")
+    compress_in_place(path)
+
+    report = ingest_profile(prof, db, load_pricing(), agent=CodexAdapter())
+
+    assert (report.sessions_updated, report.errors) == (1, [])
+    assert db.query_stats(period="all") == before
+    db.close()
+
+
 def test_a_codex_row_reports_the_project_its_session_ran_in(tmp_path: Path) -> None:
     from lazy_harness.agents.codex import CodexAdapter
     from lazy_harness.monitoring.db import MetricsDB

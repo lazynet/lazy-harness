@@ -911,6 +911,25 @@ el comando realmente ejecutado: `command` es una lista de 3 elementos, siempre
 - **Un segundo `cli_version`.** 15/15 archivos dicen `0.154.0`.
 - **`GOAL_STATUS`**, por 5.2.
 
+### 5.6 El rollout comprimido (`.jsonl.zst`)
+
+**Medido** el 2026-12-22 en un host de escritorio con `codex-cli 0.179.0` `[log]`:
+Codex reescribe los rollouts viejos como `rollout-<...>.jsonl.zst` en el mismo
+directorio y borra el original.
+
+- 1.216 comprimidos (721 MB, 2,1 GB descomprimidos) contra 48 en `.jsonl`.
+  Ninguna sesión estaba en los dos formatos; que gane el `.jsonl` si aparecen
+  ambos es una decisión, no una observación.
+- Un solo frame zstd en 1.216/1.216. En los tres que se miraron, el mtime es del
+  día de la sesión y no de la compresión, así que `since` sigue funcionando.
+- El contenido no cambia: las filas de las 1.230 sesiones de Codex suman los
+  mismos tokens leídas del `.zst` que las que había dejado el `.jsonl`.
+- 30 comprimidos no tienen fila, y no les falta: los 30 suman cero
+  `token_usage_record`. 27 traen solo `session_meta`; los otros tres tienen un
+  turno empezado y ningún registro de uso.
+- Un `.zst` truncado levanta `EOFError` y uno corrupto `ZstdError`, tanto en
+  `backports.zstd` 1.9.0 como en la stdlib de 3.14. Ninguno es `OSError`.
+
 ## 6. Acceptance run
 
 El criterio de éxito de la iteración, escrito como script:

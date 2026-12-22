@@ -153,7 +153,7 @@ A `flat_rate` profile never triggers that warning, because its billed cost has n
   the API-equivalent total. Upgrade lazy-harness for newer rates.
 ```
 
-The next ingest after the upgrade reprices every session whose transcript it can still read. A transcript that was deleted, or that Codex has compressed to `.jsonl.zst`, keeps the row it had. `codex-auto-review` has no public price by design and is never named here.
+The next ingest after the upgrade reprices every session whose transcript it can still read. That includes the rollouts Codex compresses to `.jsonl.zst`. A session whose transcript was deleted keeps the row it had. `codex-auto-review` has no public price by design and is never named here.
 
 ### Overrides
 

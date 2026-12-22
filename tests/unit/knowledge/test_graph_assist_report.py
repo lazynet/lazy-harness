@@ -8,6 +8,7 @@ Code writes them, and the CLI through a parameter-less smoke test.
 from __future__ import annotations
 
 import json
+import random
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -461,3 +462,40 @@ def test_hook_and_report_agree_on_a_worktree_search(
 
     assert session.repo == repo.resolve()
     assert hook_serves == ([c.kind for c in session.calls] == ["code_grep"])
+
+
+def test_a_damaged_transcript_costs_its_own_session_and_not_the_report(tmp_path: Path) -> None:
+    from lazy_harness.core.config import Config, ProfileEntry
+    from tests.zstd_files import compress
+
+    repo = _indexed_repo(tmp_path)
+    config_dir = tmp_path / ".codex-cx"
+    day = config_dir / "sessions" / "2026" / "09" / "16"
+    day.mkdir(parents=True)
+    now = datetime.now(UTC).isoformat()
+    meta = json.dumps({"type": "session_meta", "timestamp": now, "payload": {"cwd": str(repo)}})
+    call = json.dumps(
+        {
+            "type": "response_item",
+            "timestamp": now,
+            "payload": {
+                "type": "function_call",
+                "call_id": "c",
+                "name": "shell",
+                "arguments": json.dumps({"command": "graphify explain X"}),
+            },
+        }
+    )
+    rng = random.Random(0)
+    noise = "".join(f"{rng.randrange(10**9)}\n" for _ in range(100_000))
+    whole = f"{meta}\n{call}\n".encode()
+    (day / "rollout-2026-09-16T09-02-04-good.jsonl.zst").write_bytes(compress(whole))
+    damaged = compress(whole + noise.encode())
+    (day / "rollout-2026-09-16T09-02-04-bad.jsonl.zst").write_bytes(damaged[: len(damaged) // 2])
+    cfg = Config()
+    cfg.profiles.default = "cx"
+    cfg.profiles.items = {"cx": ProfileEntry(config_dir=str(config_dir), agent="codex")}
+
+    sessions, _ = rep.collect(cfg, since=None)
+
+    assert [s.session_id for s in sessions] == ["good"]

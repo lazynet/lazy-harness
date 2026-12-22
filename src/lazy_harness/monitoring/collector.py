@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lazy_harness.agents.transcript_files import open_transcript
 from lazy_harness.core.project_identity import repo_name
 from lazy_harness.monitoring.pricing import (
     anthropic_context_class,
@@ -23,16 +24,17 @@ _KNOWN_CONTAINERS = frozenset(
 
 def extract_session_date(filepath: Path) -> str:
     try:
-        for line in filepath.read_text().splitlines():
-            if not line.strip():
-                continue
-            try:
-                obj = json.loads(line)
-                ts = obj.get("timestamp", "")
-                if isinstance(ts, str) and len(ts) >= 10:
-                    return ts[:10]
-            except json.JSONDecodeError:
-                continue
+        with open_transcript(filepath) as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    obj = json.loads(line)
+                    ts = obj.get("timestamp", "")
+                    if isinstance(ts, str) and len(ts) >= 10:
+                        return ts[:10]
+                except json.JSONDecodeError:
+                    continue
     except OSError:
         pass
     return "unknown"

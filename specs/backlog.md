@@ -60,6 +60,8 @@ criterion de adapters el 2026-11-11, y la sombra de `lh unit status` (abierta el
 
 ## Done
 
+- [x] **El ingest lee los rollouts que Codex comprime a `.jsonl.zst` (2026-12-22)** — 1.216 rollouts quedaban fuera y 68 sesiones seguían `unknown_model` después de sumar sus tarifas. `agents/transcript_files.py` es el único lugar que abre un transcript y le saca el nombre, con `backports.zstd` hasta Python 3.13 y la stdlib desde 3.14. Medido sobre una copia de la base: las 68 toman precio y `effort`, los tokens suman igual y no aparece ninguna fila nueva; los 30 comprimidos sin fila no registran uso (`codex-evidence.md` §5.6). Cada ingest relee todo: pasó de 34 a 68 s de reloj (20 a 32 s de CPU) en ese host.
+
 - [x] **Inferencia con Claude: un solo argv de aislamiento para `claude -p`, y el gasto en `metrics.db` (2026-11-01)** — la entrada que dejó F7 (ADR-039) se cierra en tres PRs. **Métricas:** #577 (`ClaudeBackend` corre `--output-format json`, `run_inference` graba una fila por modelo vía `llm/usage.py:record_usage`, `workload = "inference:<role>"`) y #579 (`lh exec --role R --workload X` graba `inference:R:X` y el envelope llena los tokens). **Un argv:** la parte compartida del aislamiento (`-p`, `--output-format json`, `--setting-sources ""`) vive en `core/claude_headless.py` (`HEADLESS_PRINT_FLAG`, `HEADLESS_ISOLATION_FLAGS`) y la derivan `ClaudeBackend` y `ClaudeCodeAdapter.headless_argv`; cada una conserva su diferencia deliberada (evaluador: `--no-session-persistence`, sin tools; exec: transcript, guards re-inyectados, flags de tools). El módulo vive en `core/` porque ni `llm/` ni `agents/` se importan entre sí. El argv final de los dos caminos es byte-idéntico al previo, probado contra literales capturados de `main` antes del refactor (`tests/unit/test_headless_isolation_argv.py`). PR #580.
 
 - [x] **`write_slim_handoff` pisaba el handoff, y las sesiones del evaluador lo disparaban (2026-10-31)** — el handoff reducido no tenía frontmatter ni guard, y el `claude -p` del propio evaluador (Stop y SessionEnd lo encolan; 268 de 431 tareas en `done/`) pasa `is_interactive_session` porque Claude Code 2.1.316 escribe `last-prompt` también en headless, así que su prompt reemplazaba el handoff recién escrito. `process_task` ahora saltea `is_evaluator_session` antes de cualquier gate; `write_slim_handoff` escribe `session_id`/`written_at`/`source_mtime`/`source_jsonl` y no pisa un handoff de una sesión más nueva. Rama `fix/evaluator-handoff-clobber`.
@@ -379,17 +381,6 @@ seis jobs aparecen `not loaded` mientras están cargados. Un agente le creyó y 
 reportó como discrepancia real. **Acción:** distinguir «label desconocido» de
 «no pude preguntar», y devolver `UNKNOWN` con la razón en el segundo caso.
 Prioridad BAJA.
-
-### El ingest no lee los rollouts que Codex comprime a `.jsonl.zst`
-
-Medido el 2026-12-22: 1216 rollouts comprimidos contra unos 50 en `.jsonl` en un host de escritorio.
-`CodexAdapter.locate_sessions` busca `rollout-*.jsonl`, así que una sesión comprimida conserva la
-fila que tenía. Consecuencia concreta: 68 sesiones de `gpt-6.2-sol` y `gpt-6.1-terra` quedaron
-`unknown_model` después de sumar sus tarifas, y no se pueden repreciar ni completar con `effort`.
-Además, 30 comprimidos no tienen fila; se abrió uno y solo traía `session_meta`, el resto no se miró.
-Arreglo: aceptar `.jsonl.zst` en `locate_sessions` y `read`, sin contar dos veces una sesión que
-exista en los dos formatos. `compression.zstd` está en la stdlib recién desde Python 3.14 y el
-paquete soporta 3.11, así que hace falta una dependencia o un fallback explícito.
 
 ### Graphify está disponible y casi no se usa
 

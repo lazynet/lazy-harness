@@ -29,6 +29,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.zstd_files import compress, compress_in_place
+
 _TS = "2026-09-16T12:02:13.926Z"
 
 
@@ -867,6 +869,22 @@ def test_locate_sessions_is_lazy_about_the_directory_walk(tmp_path: Path) -> Non
     assert len(list(stream)) == 1
 
 
+def test_locate_sessions_finds_a_rollout_codex_has_compressed(tmp_path: Path) -> None:
+    packed = compress_in_place(_rollout(tmp_path, "2026/09/16", "2026-09-16T09-02-04"))
+
+    assert list(_reader().locate_sessions(tmp_path, None)) == [packed]
+
+
+def test_a_session_present_in_both_formats_is_located_once_as_the_plain_file(
+    tmp_path: Path,
+) -> None:
+    """The plain file is the one Codex appends to, so it is never the older copy."""
+    plain = _rollout(tmp_path, "2026/09/16", "2026-09-16T09-02-04")
+    plain.with_name(plain.name + ".zst").write_bytes(compress(plain.read_bytes()))
+
+    assert list(_reader().locate_sessions(tmp_path, None)) == [plain]
+
+
 # --- session identity (TranscriptIdentity) ----------------------------------
 
 
@@ -941,6 +959,43 @@ def test_an_unreadable_rollout_still_yields_an_identity(tmp_path: Path) -> None:
 
     identity = _reader().session_identity(path)
     assert (identity.session_id, identity.project) == (uuid, None)
+
+
+def test_compressing_a_rollout_changes_neither_its_identity_nor_its_events(
+    tmp_path: Path,
+) -> None:
+    uuid = "01a0aa69-fce1-7930-a795-dc39a8c1ebb4"
+    path = _identity_rollout(
+        tmp_path,
+        uuid,
+        _session_meta(uuid, "/w/demo"),
+        _turn_context(),
+        _usage_record(input_tokens=7),
+    )
+    identity, events = _reader().session_identity(path), _read(path)
+    packed = compress_in_place(path)
+
+    assert _reader().session_identity(packed) == identity
+    assert identity.session_id == uuid
+    assert _read(packed) == events
+    assert len(events) == 1
+
+
+def test_a_damaged_compressed_rollout_still_yields_an_identity(tmp_path: Path) -> None:
+    uuid = "01a0aa69-fce1-7930-a795-dc39a8c1ebb4"
+    path = tmp_path / f"rollout-2026-09-16T09-02-04-{uuid}.jsonl.zst"
+    path.write_bytes(b"not zstd")
+
+    identity = _reader().session_identity(path)
+    assert (identity.session_id, identity.project) == (uuid, None)
+
+
+def test_a_damaged_compressed_rollout_is_reported_and_not_read_as_empty(tmp_path: Path) -> None:
+    path = tmp_path / "rollout-x.jsonl.zst"
+    path.write_bytes(b"not zstd")
+
+    with pytest.raises(OSError, match="rollout-x.jsonl.zst"):
+        _read(path)
 
 
 def test_the_effort_comes_from_the_same_turn_context_as_the_model(tmp_path: Path) -> None:

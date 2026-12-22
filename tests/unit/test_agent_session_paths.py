@@ -19,6 +19,7 @@ from lazy_harness.agents.session_paths import (
     session_subdir,
     transcript_health,
 )
+from tests.zstd_files import compress
 
 
 class _Declares:
@@ -127,6 +128,21 @@ def test_degraded_when_transcripts_exist_and_nothing_can_read_them(tmp_path: Pat
     (tmp_path / "sessions" / "2026" / "09" / "rollout-x.jsonl").write_text("{}\n")
     agent = _Declares({"sessions": "sessions"})
     assert transcript_health(agent, tmp_path) is TranscriptHealth.DEGRADED
+
+
+def test_a_tree_holding_only_compressed_transcripts_is_not_empty(tmp_path: Path) -> None:
+    (tmp_path / "sessions").mkdir()
+    (tmp_path / "sessions" / "rollout-x.jsonl.zst").write_bytes(compress(b"{}\n"))
+    agent = _Reads({"sessions": "sessions"})
+    assert transcript_health(agent, tmp_path) is TranscriptHealth.OK
+
+
+def test_the_cwd_is_read_out_of_a_compressed_transcript(tmp_path: Path) -> None:
+    from lazy_harness.agents.session_paths import transcript_cwd
+
+    path = tmp_path / "rollout-x.jsonl.zst"
+    path.write_bytes(compress(b'{"payload": {"cwd": "/w/demo"}}\n'))
+    assert transcript_cwd(path) == Path("/w/demo")
 
 
 def test_no_data_when_the_declared_directory_holds_no_transcripts(tmp_path: Path) -> None:
