@@ -315,3 +315,88 @@ def test_persist_merges_into_a_store_that_already_has_agent_and_host_notes(
     titles = collect_existing_learnings(learnings).splitlines()
     assert sorted(titles) == ["- Cycle note", "- Legacy note", "- Stamped note"]
     assert len(find_decay_candidates(learnings, horizon_days=90, today=TODAY)) == 3
+
+
+def _restate(path: Path, *bullets: str) -> Path:
+    """Append restatements through the real writer, so its line shape is the contract."""
+    from lazy_harness.knowledge.compound_loop import _append_also_seen
+
+    for bullet in bullets:
+        _append_also_seen(path, bullet)
+    return path
+
+
+def test_a_restatement_inside_the_horizon_is_not_a_candidate(tmp_path: Path) -> None:
+    from lazy_harness.core.decay import find_decay_candidates
+
+    learnings = tmp_path / "learnings"
+    _restate(
+        _write_learning(learnings / "restated.md", origin_session="2026-03-01"),
+        "- Same thing again (2026-09-09, codex, some-host)",
+    )
+
+    assert find_decay_candidates(learnings, horizon_days=90, today=TODAY) == []
+
+
+def test_age_counts_from_the_newest_restatement(tmp_path: Path) -> None:
+    """Newest by date, not last by position: two hosts' folds merge in any order."""
+    from lazy_harness.core.decay import find_decay_candidates
+
+    learnings = tmp_path / "learnings"
+    _restate(
+        _write_learning(learnings / "restated.md", origin_session="2026-01-01"),
+        "- Newer (2026-05-01, codex, host-a)",
+        "- Older (2026-02-01, claude-code, host-b)",
+    )
+
+    [candidate] = find_decay_candidates(learnings, horizon_days=90, today=TODAY)
+
+    assert candidate.origin_session == "2026-01-01"
+    assert candidate.last_seen == "2026-05-01"
+    assert candidate.age_days == (TODAY - date(2026, 5, 1)).days
+
+
+def test_only_the_trailing_date_of_a_restatement_counts(tmp_path: Path) -> None:
+    from lazy_harness.core.decay import find_decay_candidates
+
+    learnings = tmp_path / "learnings"
+    _restate(
+        _write_learning(learnings / "restated.md", origin_session="2026-01-01"),
+        "- Outage (2026-09-01, api, eu) explained (2026-02-01, codex, host-a)",
+    )
+
+    [candidate] = find_decay_candidates(learnings, horizon_days=90, today=TODAY)
+
+    assert candidate.last_seen == "2026-02-01"
+
+
+def test_an_unusable_restatement_date_falls_back_to_origin_session(tmp_path: Path) -> None:
+    from lazy_harness.core.decay import find_decay_candidates
+
+    learnings = tmp_path / "learnings"
+    _restate(
+        _write_learning(learnings / "restated.md", origin_session="2026-03-01"),
+        "- Impossible day (2026-09-31, codex, host-a)",
+        "- No date at all",
+    )
+
+    [candidate] = find_decay_candidates(learnings, horizon_days=90, today=TODAY)
+
+    assert candidate.last_seen == "2026-03-01"
+
+
+def test_a_dated_bullet_outside_also_seen_is_not_a_restatement(tmp_path: Path) -> None:
+    from lazy_harness.core.decay import find_decay_candidates
+
+    learnings = tmp_path / "learnings"
+    path = _restate(
+        _write_learning(learnings / "restated.md", origin_session="2026-01-01"),
+        "- Same thing (2026-02-01, codex, host-a)",
+    )
+    bullet = "- Unrelated (2026-09-09, codex, host-a)"
+    text = path.read_text().replace("Some context.", bullet)
+    path.write_text(f"{text}\n## Notes\n\n{bullet}\n")
+
+    [candidate] = find_decay_candidates(learnings, horizon_days=90, today=TODAY)
+
+    assert candidate.last_seen == "2026-02-01"

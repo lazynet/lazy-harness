@@ -875,15 +875,6 @@ los dos hosts y nada consume esas colas; se aceptaron como falso positivo el
 2026-09-24. **Acción:** limpiarlas si Cloud se activa alguna vez, o si el ruido
 en `engram doctor` empieza a tapar hallazgos reales. Prioridad BAJA.
 
-### `lh memory decay` no cuenta las reafirmaciones de `## Also seen`
-
-**Por qué:** desde #598 una sesión que repite un aprendizaje agrega una línea fechada
-en `## Also seen` de la nota, pero `core/decay.py:find_decay_candidates` mide la edad
-sólo por `origin_session`: una nota reafirmada ayer es candidata igual (ADR-040,
-Evolution 2026-12-22). El job semanal del CT no usa este comando: `lazy-vault` tiene su
-propio decay. **Acción:** decidir si
-la edad sale de la última línea de `## Also seen`; si sí, con TDD. Prioridad BAJA.
-
 ### `lh selftest --fix` no hace nada
 
 **Por qué:** `cli/selftest_cmd.py` declara el flag y nunca lee el parámetro; el `--help`
