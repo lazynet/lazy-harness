@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.98.0](https://github.com/lazynet/lazy-harness/compare/v0.97.1...v0.98.0) (2026-12-22)
+
+
+### Features
+
+* record reasoning effort in metrics and group status by it ([#616](https://github.com/lazynet/lazy-harness/issues/616)) ([7b5d48f](https://github.com/lazynet/lazy-harness/commit/7b5d48f91241ddd13953d71437192d4c08370039))
+
 ## [0.97.1](https://github.com/lazynet/lazy-harness/compare/v0.97.0...v0.97.1) (2026-12-22)
 
 
