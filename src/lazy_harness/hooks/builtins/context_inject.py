@@ -249,9 +249,14 @@ def _display_session_id(session_id: str) -> str:
 
 def _author_session_jsonl(meta: dict[str, str], sessions_dir: Path | None) -> Path | None:
     """The transcript the handoff was distilled from, wherever its agent keeps it."""
+    from lazy_harness.agents.transcript_files import COMPRESSED_SUFFIX
+
     declared = meta.get("source_jsonl", "")
-    if declared and Path(declared).is_file():
-        return Path(declared)
+    if declared:
+        # Plain first: a resumed session grows there, not in the old `.zst`.
+        for candidate in (Path(declared), Path(declared + COMPRESSED_SUFFIX)):
+            if candidate.is_file():
+                return candidate
     handoff_sid = meta.get("session_id", "")
     if sessions_dir is not None and handoff_sid:
         local = sessions_dir / f"{handoff_sid}.jsonl"
