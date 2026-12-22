@@ -50,3 +50,9 @@ level lands on the same row.
   it can still read, once.
 - `_stats_schema_version` has to track the version the sinks stamp. If it lags,
   the upsert guard keeps the old cost and repricing stops.
+
+## Evolution — 2026-12-22: compressed rollouts are read
+
+`locate_sessions` now matches `.jsonl.zst` too, so the ingest also fills in
+`effort` for the rollouts Codex has compressed. Only a deleted transcript keeps
+an empty one.

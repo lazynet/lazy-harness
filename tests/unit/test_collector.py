@@ -586,3 +586,13 @@ def test_session_cost_from_disk_classifies_each_request(tmp_path: Path) -> None:
 
     # 2 x 60K short ($0.012) + one long write-heavy request ($0.122501).
     assert cost.cost_usd == pytest.approx(0.134501, abs=1e-6)
+
+
+def test_the_session_date_is_read_out_of_a_compressed_transcript(tmp_path: Path) -> None:
+    from lazy_harness.monitoring.collector import extract_session_date
+    from tests.zstd_files import compress
+
+    path = tmp_path / "rollout-x.jsonl.zst"
+    path.write_bytes(compress(b'{"timestamp": "2026-09-16T12:02:13.926Z"}\n'))
+
+    assert extract_session_date(path) == "2026-09-16"

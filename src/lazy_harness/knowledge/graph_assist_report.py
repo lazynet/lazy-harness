@@ -360,10 +360,14 @@ def collect(cfg: Config, since: datetime | None) -> tuple[list[SessionRecord], l
             # Membership comes from the main checkout's graph, the search scope
             # from the checkout the session sat in: the hook's two roots.
             scope = _checkout_root(cwd) or repo
-            for event in reader.read(path):
-                if event.signal is Signal.TOOL_CALLS and event.tool is not None:
-                    found = classify(event.tool, scope, cwd, event.timestamp)
-                    record.calls += found or [Call("other", event.timestamp)]
+            try:
+                for event in reader.read(path):
+                    if event.signal is Signal.TOOL_CALLS and event.tool is not None:
+                        found = classify(event.tool, scope, cwd, event.timestamp)
+                        record.calls += found or [Call("other", event.timestamp)]
+            except OSError:
+                # A damaged transcript: half its calls would skew the ratios.
+                continue
             if record.calls:
                 sessions.append(record)
     return sessions, metrics

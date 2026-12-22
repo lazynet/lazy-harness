@@ -40,3 +40,9 @@ installed 6.0.3). Nothing compiles on install — prebuilt wheels cover the
 supported platforms and PyYAML falls back to pure Python without the extension —
 so the guarantee that holds is that installing `lh` needs no toolchain, not
 that no dependency carries a binary.
+
+**2026-12-22: "needs no toolchain" now depends on a wheel.** `backports.zstd`
+(Python < 3.14 only) has no pure-Python fallback. It publishes wheels for macOS,
+Windows and glibc/musl Linux on the common architectures; a platform outside
+that list compiles it on install. From Python 3.14 the stdlib module is used and
+the dependency is not installed.

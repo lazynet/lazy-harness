@@ -1,8 +1,8 @@
 # Codex
 
 Codex is the harness's second first-class agent, and the one the [agent
-contract](contract.md) was frozen against. Everything on this page was measured
-on **codex-cli 0.154.0**; the adapter is pinned to that version with no version
+contract](contract.md) was frozen against. Unless a line says
+otherwise, this page was measured on **codex-cli 0.154.0**; the adapter is pinned to that version with no version
 switch, which is a deliberate limit rather than an oversight.
 
 ```toml
@@ -92,6 +92,8 @@ uses — there is no dialect-specific parser in the ingest pipeline any more
 ([ADR-053](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/053-transcript-reader-carries-metering.md)).
 
 - Transcripts live at `$CODEX_HOME/sessions/<yyyy>/<mm>/<dd>/rollout-<ts>-<uuid>.jsonl`.
+  Codex compresses old ones to `.jsonl.zst`, and both forms are read (measured on
+  0.179.0).
 - Messages and tool calls come from the `response_item` stream; token usage from
   `token_usage_record`. The `event_msg/*` stream is skipped entirely — reading
   both would duplicate every fact.
@@ -145,5 +147,5 @@ correlates that field with expiry
 | `pre-tool-use-read-size` is inert | No read tool in the agent's tool map |
 | `stop-verify-guard` is never deployed | No rollout record marks an explicit goal |
 | Hook trust never reports `trusted` | Would require reimplementing Codex's TOML normalisation |
-| Pinned to codex-cli 0.154.0 | No version switch; a newer dialect is unmeasured |
+| Pinned to codex-cli 0.154.0 | No version switch; on 0.179.0 only reasoning effort and rollout compression were measured |
 | No `lh exec` | `HeadlessAgent` not implemented |

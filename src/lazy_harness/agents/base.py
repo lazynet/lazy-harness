@@ -593,6 +593,10 @@ class TranscriptReader(Protocol):
         an interrupted write and a byte that is not valid UTF-8 are all
         ordinary rather than exceptional: each is skipped, reading continues,
         and none of them raises.
+
+        A damaged compressed transcript is not one of those: the agent has
+        finished writing it and the rest cannot be recovered. That raises
+        `OSError`, so the caller can tell a partial session from a whole one.
         """
         ...
 
