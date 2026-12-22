@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.97.1](https://github.com/lazynet/lazy-harness/compare/v0.97.0...v0.97.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* price the 5.6 and gpt-6.x models and name unpriced ones under flat_rate ([#615](https://github.com/lazynet/lazy-harness/issues/615)) ([42335b4](https://github.com/lazynet/lazy-harness/commit/42335b48cef2b2b2be0fbf03c39bc8bd66677fdf))
+
+
+### Documentation
+
+* fix 0.97.0 doc drift and record denylist evasions in backlog ([#613](https://github.com/lazynet/lazy-harness/issues/613)) ([3e06aaf](https://github.com/lazynet/lazy-harness/commit/3e06aafdb207a74655ff6b5f860d269d98b9b8cc))
+
 ## [0.97.0](https://github.com/lazynet/lazy-harness/compare/v0.96.1...v0.97.0) (2026-12-20)
 
 
