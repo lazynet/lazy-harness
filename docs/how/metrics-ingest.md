@@ -146,6 +146,15 @@ What you do see is a genuine gap:
 This is not gated behind `--verbose`: an unpriced model means billed-cost
 coverage is incomplete, and that should be impossible to miss.
 
+A `flat_rate` profile never triggers that warning, because its billed cost has no gap. The API-equivalent total does: a model with no list price drops out of it. `lh metrics ingest` names those models separately:
+
+```
+! no API list price for claude-future-model-99 — those sessions are missing from
+  the API-equivalent total. Upgrade lazy-harness for newer rates.
+```
+
+The next ingest after the upgrade reprices every session whose transcript it can still read. A transcript that was deleted, or that Codex has compressed to `.jsonl.zst`, keeps the row it had. `codex-auto-review` has no public price by design and is never named here.
+
 ### Overrides
 
 You can override any model's rates per-install under `[monitoring.pricing]` in `config.toml`:

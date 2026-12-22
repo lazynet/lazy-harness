@@ -65,6 +65,7 @@ from lazy_harness.monitoring.collector import extract_session_date
 from lazy_harness.monitoring.db import MetricsDB
 from lazy_harness.monitoring.event_id import derive_event_id
 from lazy_harness.monitoring.pricing import (
+    UNPRICED_BY_POLICY,
     anthropic_context_class,
     cost_for_billing_model,
     price_api_response,
@@ -93,6 +94,9 @@ class IngestReport:
     messages_deduped: int = 0
     errors: list[str] = field(default_factory=list)
     unknown_models: set[str] = field(default_factory=set)
+    """Billed at $0 for want of a rate. Only a `per_token` row can land here."""
+    no_list_price_models: set[str] = field(default_factory=set)
+    """Left out of the API-equivalent total, under either billing model."""
 
     def merge(self, other: IngestReport) -> None:
         self.sessions_scanned += other.sessions_scanned
@@ -102,6 +106,7 @@ class IngestReport:
         self.messages_deduped += other.messages_deduped
         self.errors.extend(other.errors)
         self.unknown_models |= other.unknown_models
+        self.no_list_price_models |= other.no_list_price_models
 
 
 def _find_session_files(
@@ -314,6 +319,8 @@ def ingest_profile(
         # metered, so an unpriced model is not a pricing gap.
         if cost_source is None:
             report.unknown_models.add(model)
+        if agg["api_equivalent_status"] == "unknown_model" and model not in UNPRICED_BY_POLICY:
+            report.no_list_price_models.add(model)
         if billing_model == "flat_rate":
             billed_cost = None
             billed_cost_source = "subscription"
