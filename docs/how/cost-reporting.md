@@ -230,14 +230,14 @@ By: profile | Period: September 2026 | 2488 sessions
 ┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
 │work                │   5.1G │ 22.6M │    97% │    $3212.9│ —                  │
 │personal            │   5.4G │ 26.2M │    97% │   $3716.73│ —                  │
-│lazy-codex          │ 222.9K │   153 │    43% │          —│ —                  │
+│personal-codex      │ 222.9K │   153 │    43% │          —│ —                  │
 ├────────────────────┼────────┼───────┼────────┼─────────┤
 │Total               │  10.4G │ 48.9M │    97% │ $6929.63 (2/3)│ —              │
 └────────────────────┴────────┴───────┴────────┴─────────┘
 ```
 
 *Measured 2026-09-17 16:55*, `lh 0.71.1`, one month of real data across all
-three profiles — `lazy-codex` renders `—`, never `$0.00`, exactly as
+three profiles — `personal-codex` renders `—`, never `$0.00`, exactly as
 described above, now shown next to two real per-token profiles instead of
 standing alone.
 
@@ -250,19 +250,19 @@ lh status overview
 ```
 
 ```
-Profiles  personal* · work · lazy-codex
-Projects  personal: 129 · work: 77 · lazy-codex: 1
+Profiles  personal* · work · personal-codex
+Projects  personal: 129 · work: 77 · personal-codex: 1
 Sessions  personal: 4 today · 1315 this month · 4013 total
           work: 181 today · 1168 this month · 3907 total
-          lazy-codex: 5 today · 5 this month · 5 total
+          personal-codex: 5 today · 5 this month · 5 total
           all:  190 today · 2488 this month · 7925 total
 Tokens    personal: 79.0K in · 26.2M out · billed $3716.73 · API-equivalent — (Sep)
           work: 68.4K in · 22.6M out · billed $3212.9 · API-equivalent — (Sep)
-          lazy-codex: 126.6K in · 153 out · billed — · API-equivalent — (Sep)
+          personal-codex: 126.6K in · 153 out · billed — · API-equivalent — (Sep)
           all: 274.0K in · 48.9M out · billed $6929.63 (2/3) · API-equivalent — (Sep)
 Cache     personal: 5.2G read · 116.9M write
           work: 4.9G read · 112.8M write
-          lazy-codex: 96.4K read · 0 write
+          personal-codex: 96.4K read · 0 write
           all:  10.2G read · 229.6M write
 Hooks     ✓ personal:session-context  ✓ personal:session-export  ✓ personal:compound-loop  ✓ work:session-context  ✓ work:session-export  ✓ work:compound-loop
 Cron      ✓ graphify-update  ✓ knowledge-push  ✓ metrics-ingest  ✓ qmd-context-gen  ✓ qmd-embed  ✓ qmd-sync
@@ -290,14 +290,14 @@ lh metrics launches
 work            claude-code  run    28
 personal        claude-code  exec   8
 personal        claude-code  run    3
-lazy-codex      codex        run    7
+personal-codex  codex        run    7
 
 work            launches=28 sessions=1404 ratio=0.02
 personal        launches=11 sessions=2011 ratio=0.01
-lazy-codex      launches=7 sessions=5 ratio=1.40
+personal-codex  launches=7 sessions=5 ratio=1.40
 ```
 
-`lazy-codex`'s ratio is `1.40` — above 1, because the ratio is launches over
+`personal-codex`'s ratio is `1.40` — above 1, because the ratio is launches over
 *ingested sessions* in the window, not a fraction clamped to a session's
 lifetime. Several of that day's launches were probes against a throwaway
 `CODEX_HOME` that never produced a transcript, so `lh metrics ingest` never

@@ -37,16 +37,16 @@ version = "1"
 type = "claude-code"
 
 [profiles]
-default = "lazy"
+default = "personal"
 
-[profiles.lazy]
-config_dir = "~/.claude-lazy"
-roots = ["~/repos/lazy"]
-lazynorth_doc = "LazyNorth-lazy.md"
+[profiles.personal]
+config_dir = "~/.claude-personal"
+roots = ["~/repos/personal"]
+lazynorth_doc = "LazyNorth-personal.md"
 
-[profiles.flex]
-config_dir = "~/.claude-flex"
-roots = ["~/repos/flex"]
+[profiles.work]
+config_dir = "~/.claude-work"
+roots = ["~/repos/work"]
 
 [knowledge]
 root = "~/knowledge-store"
@@ -450,7 +450,7 @@ external = [
 ]
 ```
 
-`{config_dir}` expands to the profile's `config_dir` field exactly as declared — `~/.claude-lazy`, not the resolved absolute path — so the command stays portable across machines with different home directories, the same reason the harness's own generated hook commands never embed one. A command with no `{...}` in it is unchanged. Naming any placeholder other than `profile` or `config_dir` is refused at deploy with a diagnostic naming it, rather than deploying a command that fails at hook-fire time.
+`{config_dir}` expands to the profile's `config_dir` field exactly as declared — `~/.claude-personal`, not the resolved absolute path — so the command stays portable across machines with different home directories, the same reason the harness's own generated hook commands never embed one. A command with no `{...}` in it is unchanged. Naming any placeholder other than `profile` or `config_dir` is refused at deploy with a diagnostic naming it, rather than deploying a command that fails at hook-fire time.
 
 ### `[hooks.pre_tool_use]` — security hook overrides
 
