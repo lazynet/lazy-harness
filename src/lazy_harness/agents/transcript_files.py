@@ -1,8 +1,9 @@
 """Opening a transcript whether or not the agent has compressed it.
 
 Codex rewrites an idle rollout as `<name>.jsonl.zst` and removes the original,
-so one session has two spellings over its life. Every reader goes through here
-so that neither the content nor the session id depends on which one is on disk.
+so one session has two spellings over its life. Every reader that can be handed
+a Codex rollout goes through here, so that neither the content nor the session
+id depends on which one is on disk.
 """
 
 from __future__ import annotations

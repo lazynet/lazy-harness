@@ -908,7 +908,8 @@ el comando realmente ejecutado: `command` es una lista de 3 elementos, siempre
   `call_id`, pertenece al stream duplicado, y `_parse_patch` no tiene entrada
   acá. El día que un rollout traiga un `custom_tool_call` llamado
   `apply_patch`, el mapeo a `{"command": input}` es una línea y un test.
-- **Un segundo `cli_version`.** 15/15 archivos dicen `0.154.0`.
+- **Un segundo `cli_version`.** 15/15 archivos decían `0.154.0` el 2026-09-16; lo
+  medido después sobre versiones posteriores está en 5.6 y en ADR-074.
 - **`GOAL_STATUS`**, por 5.2.
 
 ### 5.6 El rollout comprimido (`.jsonl.zst`)

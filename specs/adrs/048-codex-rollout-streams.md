@@ -109,3 +109,14 @@ wrote it, which the name does not carry.
   let a `since` scan skip whole directories without a `stat`, and the margin
   needed to make that timezone-safe is a day. Not taken: the walk is already
   lazy, and no measurement shows the `stat` costing anything.
+
+## Evolution — 2026-12-22: a second version, and a second file form
+
+Codex compresses old rollouts to `rollout-*.jsonl.zst` and deletes the original,
+so D3's glob now covers both; a session present in both is yielded once, as the
+plain file. The mtime rule stands (`codex-evidence.md` §5.6).
+
+Rollouts from later versions have now been observed. Two things were measured on
+0.179.0: where `turn_context` carries `effort` (ADR-074) and the compressed form.
+The kind inventory in §5.2 was not re-measured, and there is still no version
+switch.
