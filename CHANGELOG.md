@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.99.1](https://github.com/lazynet/lazy-harness/compare/v0.99.0...v0.99.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* recognise a Codex handoff whose rollout was compressed ([#620](https://github.com/lazynet/lazy-harness/issues/620)) ([bf9a05f](https://github.com/lazynet/lazy-harness/commit/bf9a05f3ad836540c1e3915aeeddabae146d81ce))
+
+
+### Documentation
+
+* close the open coherence drift entries ([#621](https://github.com/lazynet/lazy-harness/issues/621)) ([c7e0023](https://github.com/lazynet/lazy-harness/commit/c7e00236fb3ca37915536d0ff9f5a458334c4082))
+
 ## [0.99.0](https://github.com/lazynet/lazy-harness/compare/v0.98.0...v0.99.0) (2026-12-22)
 
 
