@@ -150,7 +150,7 @@ Both wizards stamp the pinned tool version into the resulting block so `lh docto
 ```bash
 lh config memory --init
 lh config knowledge --init
-lh config migrate-knowledge --root ~/repos/lazy-knowledge
+lh config migrate-knowledge --root ~/knowledge-store
 ```
 
 ## `lh exec`
@@ -461,7 +461,7 @@ A checkout with no git remote reports a `local/` key and says so: memory deliber
 
 ```bash
 lh memory status
-lh memory status --memory-dir ~/repos/lazy/lazy-knowledge/memory/github.com/me/my-repo
+lh memory status --memory-dir ~/knowledge-store/memory/github.com/me/my-repo
 ```
 
 ### `lh memory consolidate`
@@ -477,7 +477,7 @@ Flags:
 
 ```bash
 lh memory consolidate
-lh memory consolidate --memory-dir ~/repos/lazy/lazy-knowledge/memory/github.com/me/my-repo --last 100
+lh memory consolidate --memory-dir ~/knowledge-store/memory/github.com/me/my-repo --last 100
 ```
 
 ### `lh memory decay`
@@ -516,7 +516,7 @@ Flags:
 
 ```bash
 lh memory reconcile
-lh memory reconcile --memory-dir ~/repos/lazy/lazy-knowledge/memory/github.com/me/my-repo --check-contradictions
+lh memory reconcile --memory-dir ~/knowledge-store/memory/github.com/me/my-repo --check-contradictions
 ```
 
 ### `lh memory rightsize`
@@ -645,8 +645,8 @@ Idempotent: a second run finds nothing left to stamp and reports `0`.
 Renames a profile in the local metrics store: `session_stats`, `loop_events` and `launches`, in one transaction. `session_stats` rows also get a fresh `event_id`, since the remote sink upserts by that id and leaving it derived from the old name would double-count the next re-ingest or re-send of a continuing session.
 
 ```bash
-lh metrics rename-profile lazy claude-lazy
-# renamed 'lazy' -> 'claude-lazy':
+lh metrics rename-profile personal claude-personal
+# renamed 'personal' -> 'claude-personal':
 #   session_stats: 214
 #   loop_events: 12
 #   launches: 8
@@ -713,11 +713,11 @@ Reports the `launches` table — one row per agent launch actually started, writ
 lh metrics launches
 lh metrics launches --days 7
 lh metrics launches --json
-# lazy            claude-code  run    12
-# flex            codex        exec   3
+# personal        claude-code  run    12
+# work            codex        exec   3
 #
-# lazy            launches=12 sessions=8 ratio=1.50
-# flex            launches=3 sessions=0 ratio=—
+# personal        launches=12 sessions=8 ratio=1.50
+# work            launches=3 sessions=0 ratio=—
 ```
 
 A profile's ratio is `—` (`null` under `--json`) when the window holds no ingested sessions for it — uncalibrated, never a fabricated zero.
@@ -747,7 +747,7 @@ lh profile add work --config-dir ~/.claude-work --roots ~/repos/work
 lh profile envrc
 lh profile move --from personal --to work --projects my-repo --yes
 lh profile sync-system-doc
-lh profile migrate lazy --dry-run
+lh profile migrate personal --dry-run
 ```
 
 ## `lh repo`

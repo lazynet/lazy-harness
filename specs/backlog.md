@@ -907,6 +907,15 @@ fijo. Ver ADR-011, Evolution 2026-09-24. **Acción:** consolidar las cuatro copi
 compartida, o documentar por qué cada una necesita su propio contrato.
 Prioridad BAJA.
 
+### Dos defaults del paquete llevan rutas de una instalación particular
+
+**Por qué:** `core/config.py` trae `/repos/lazy/` y `/repos/flex/` entre las
+`classify_rules` por defecto, y `knowledge/marker.py:DEFAULT_ROOT` es
+`~/repos/lazy/lazy-knowledge`. `docs/` los muestra porque describe el código tal
+cual es. **Acción:** decidir defaults neutros; cambiarlos altera la clasificación
+de quien no declara `classify_rules`, así que va con TDD y nota de migración.
+Prioridad BAJA.
+
 ### `.memory.lock` no está en el `.gitignore` del knowledge store
 
 **Por qué:** del review de `compound-queue` sobre #460 — el lock file que el

@@ -91,12 +91,12 @@ config_dir = "~/.codex-personal"
 
 ```toml
 [profiles.personal]
-roots = ["~/repos/lazy"]
+roots = ["~/repos/personal"]
 root_default = true      # answers a bare `lh run` in this shared root
 
-[profiles.lazy-codex]
+[profiles.personal-codex]
 agent = "codex"
-roots = ["~/repos/lazy"]
+roots = ["~/repos/personal"]
 ```
 
 At most one profile per shared root may set `root_default`; a second is rejected at config load, naming both. `lh doctor` lists every shared root up front — `root <path>: shared by X (claude-code), Y (codex) — default: X`, or `— no default: lh run needs --profile here` — so the ambiguity is visible before a launch hits it.
@@ -114,7 +114,7 @@ Every deploy snapshots first. Not on a version change, not when the plan differs
 - its absolute destination path;
 - its kind — `file`, `symlink`, `directory`, or `absent` for something that does not exist yet and that a rollback must therefore **delete** rather than restore;
 - the symlink target, where that applies;
-- for a file, a content path unique **per destination**, not per basename. `~/.claude-lazy/settings.json` and `~/.claude-flex/settings.json` are two different files with one basename, so a basename-keyed backup would restore the second over the first.
+- for a file, a content path unique **per destination**, not per basename. `~/.claude-personal/settings.json` and `~/.claude-work/settings.json` are two different files with one basename, so a basename-keyed backup would restore the second over the first.
 
 Snapshots land in `~/.config/lazy-harness/backups/deploy/<ts>/`, pruned to the newest ten. That namespace is separate from `backups/migrate/<ts>/` on purpose: sharing a newest-wins parent would let `lh migrate --rollback` replay a deploy's log, and let a deploy's prune delete a migration's history.
 
@@ -277,7 +277,7 @@ After a few sessions, Claude Code itself adds:
 ~/.claude-personal/
 ├── ... (the above)
 ├── projects/                               # added by Claude Code
-│   └── -Users-me-repos-lazy-lazy-harness/
+│   └── -Users-me-repos-personal-lazy-harness/
 │       └── 9a8b7c6d-...-....jsonl          # session JSONL
 └── logs/
     ├── hooks.log
