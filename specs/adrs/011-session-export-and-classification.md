@@ -79,3 +79,14 @@ the compound loop's own `_atomic_write` a uuid-named temp file opened with
 writes to a fixed `.name.tmp`. The two functions share a name and a purpose, not an
 implementation. Tracked in `specs/backlog.md` §Open (five `_atomic_write`
 copies, Prioridad BAJA).
+
+## Evolution — noted 2026-12-22: the frontmatter follows the agent
+
+The block in step 6 is what a Claude Code session still produces, minus four
+keys added since: `project_key`, `project_root`, `source_profile` and
+`source_identity`. For any other agent, `type` is `<agent>-session`, the version
+key is `<agent>_version`, and a Codex answer is headed `## Assistant` instead of
+`## Claude`.
+
+The 2026-09-24 count of five `_atomic_write` copies is four since ADR-072
+removed `knowledge/project_state.py`.

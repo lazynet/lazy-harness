@@ -133,3 +133,10 @@ Concretely:
 - **Plugin `0.1.22` changes the agent's save policy.** Its SessionStart
   protocol replaces "save proactively after any decision" with selective,
   search-then-update memory writes.
+
+## Evolution — noted 2026-12-22: the deferred surfaces shipped
+
+`lh doctor` reports Engram through its Features section
+([ADR-025](025-doctor-features-section.md)), and the wizard step is
+`lh config memory --init` ([ADR-026](026-config-wizards.md)). No
+`enable_engram` symbol exists.

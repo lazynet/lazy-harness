@@ -83,10 +83,11 @@ the agent's business, never the harness's.
 a profile does not declare one. Deploy's readers, the launcher, the hook runner,
 the compound-loop worker and the CLI all go through it.
 
-Three call sites still read the global agent, and each one is answering a
-question that is itself global — the top-line `Agent:` display in `lh doctor`,
-a statusline with no profile in scope, and a memory command behind an early
-return taken whenever a profile is present. A test walks every built-in's AST
+A few call sites still read the global agent, each where no profile is in
+scope: the top-line `Agent:` display in `lh doctor`, the statusline, the memory
+commands and the compound-loop worker when nobody named a profile, and the
+fallback `lh deploy` and `lh profile` hand to the system-doc sync for a
+directory the config no longer names. A test walks every built-in's AST
 for a global `get_agent` call rather than grepping for a spelling, because the
 grep missed two sites written as conditional expressions.
 
@@ -101,7 +102,7 @@ launch (`bypass_argv`, `unattended_argv`), and the places the harness reads or w
 where the agent keeps state with no profile — the last resort of runtime-dir
 resolution — and is deliberately separate from the deploy's global link.
 
-Five optional Protocols sit beside it, and an adapter is tested for each with
+Six optional Protocols sit beside it, and an adapter is tested for each with
 `isinstance` rather than by name — a capability test, never a hardcoded list:
 
 | Protocol | What implementing it buys | Who has it |
@@ -111,6 +112,7 @@ Five optional Protocols sit beside it, and an adapter is tested for each with
 | `TranscriptIdentity` | rows carry the right session and project | Claude Code, Codex |
 | `HeadlessAgent` | `lh exec` can run this agent non-interactively | Claude Code |
 | `SessionPinningAgent` | a run can be pinned to an existing session | Claude Code |
+| `ToolGatingAgent` | `lh exec` re-installs the profile's tool guards on a headless run that loads no settings | Claude Code |
 
 `ConfigPlanner` is separate from the base Protocol because one `dict` return
 cannot express "N files in two formats": Claude Code wants `settings.json` plus

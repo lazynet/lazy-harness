@@ -124,3 +124,9 @@ not documented as stable.
   definitions remain valid during the deferral.
 - Implementation widens the adapter and deploy planner only for skill
   placement; it does not introduce a general asset translation framework.
+
+## Evolution — noted 2026-12-22: the adapter capability exists
+
+The future tense in the Decision is dated: since 2026-09-19 every adapter declares its root
+through `AgentAdapter.skill_root()`, and deploy projects the resolved skills
+into it.

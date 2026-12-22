@@ -49,3 +49,7 @@ Six details have moved, in the **Decision** bullets above and in **Consequences*
 - For multi-repo solutions, the convention is to commit `graphify-out/` per repo and use `graphify merge-graphs *.json` to query across repos. The harness does not orchestrate the merge — that lives at the repo level.
 - The post-commit auto-rebuild hook (Graphify's `graphify hook install`) is intentionally not wired from `lh deploy` in this PR. Doing so is a Fase 3 concern that needs its own design — `lh deploy` writing to `.git/hooks/` of arbitrary repos is a different blast radius from writing to `~/.claude-<profile>/settings.json`.
 - The `[knowledge.structure]` namespace mirrors `[knowledge.search]`. Both are sub-tables of `[knowledge]` because both answer "what do we know about this codebase". Episodic memory stays under `[memory]` because it is a different concept (what the agent did, not what we know).
+
+## Evolution — noted 2026-12-22: `lh doctor` reports it
+
+The "future ADR" for `lh doctor` is [ADR-025](025-doctor-features-section.md): Graphify is a row of its Features section.

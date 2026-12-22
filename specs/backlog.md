@@ -1,12 +1,12 @@
 # lazy-harness backlog
 
-Último release cortado: 0.91.1 (`293bec8`, #569). Los 22 hallazgos del `/coherence-audit` de 0.89.3
+El último release cortado es el de `CHANGELOG.md`; acá no se repite. Los 22 hallazgos del `/coherence-audit` de 0.89.3
 los cerraron #539, #540 y #541, y el audit del gate de 0.89.4 lo confirmó.
 El cutover de la flota a los nombres de ADR-068 se ejecutó el 2026-09-24 en los dos hosts (ver
 Done).
 ADR-060 Wave 1: la ventana de siete días hábiles debía cerrar el 2026-10-20 y no tiene resultado registrado (ver su entrada). Rollout externo pendiente: Wave 2
 de ADR-060, el push de los renames `AGENTS.MD` de flex, el probe de proyección de skills
-instalada, receiver/Grafana y el opt-in de PRJ-LazyHarness.
+instalada y receiver/Grafana.
 
 Issues y mejoras pendientes. Este archivo es **interno** (no se publica al sitio MkDocs); el roadmap público vive en `docs/roadmap.md` y solo contiene los temas comprometidos a alto nivel.
 
@@ -19,6 +19,8 @@ Issues y mejoras pendientes. Este archivo es **interno** (no se publica al sitio
 Última revisión: 2026-10-11 — `/coherence-audit` antes de cortar 0.89.3, sobre `main`: veintidós hallazgos abiertos, cerrados por #539, #540 y #541.
 
 Última revisión: 2026-10-11 — `/coherence-audit` antes de cortar 0.89.4, sobre `main` @ `5115880`, con foco en el delta desde 0.89.3. Piece B: los veintidós hallazgos de 0.89.3 resueltos y dos nuevos (0 high, 0 medium, 2 low), cerrados en la branch `fix/audit-0894-lows`. El item de ADR-060 Wave 1 en `docs/roadmap.md` sigue abierto: su ventana cierra cerca del 2026-10-20.
+
+Última revisión: 2026-12-22 — pasada sobre los 59 desajustes abiertos en `coherence-drift.jsonl`, re-verificados contra `main` @ `672c72a`: 11 ya los había corregido #618 y el resto se corrigió en #621, junto con lo que encontró el `/coherence-audit` de 0.99.1. Queda abierto en el ledger el uso de nombres de profiles propios en los ejemplos de `docs/`.
 
 
 ## Orden de ataque (2026-09-25)
@@ -43,7 +45,7 @@ se abren los PRs.
    PyYAML y los cuatro gates pasaron (entrada nueva abajo). Van juntos: el smoke
    del wheel aislado en CI, el workflow `tests` que no corre sobre el PR de
    release-please, y el `uv.lock` que queda un release atrás.
-4. **Iteración 4 — deuda sin riesgo inmediato.** Las cinco copias de
+4. **Iteración 4 — deuda sin riesgo inmediato.** Las cuatro copias de
    `_atomic_write`, `run_engram()` y `PluginRegistry` sin callers, el shim
    `core/sync_claude.py`, el docstring de `memory_dir`, `.memory.lock` fuera del
    `.gitignore`, F9.
@@ -52,15 +54,18 @@ Decisiones de operador, no de código, fuera de las iteraciones: el drenaje de l
 colas de proposals (la herramienta ya existe desde #473), el costo del gate
 (medición ya registrada), la cantidad de MCPs activos. Ventanas con fecha que no
 se tocan antes de cerrar: Graph Assist (día 0 nuevo cuando el arreglo de frescura esté
-deployado en Mac y CT, lectura a los 14 días; ver su entrada), ADR-060 Wave 1, el kill
-criterion de adapters el 2026-11-11, y la sombra de `lh unit status` (abierta el
-2026-12-03; ver su entrada en MEDIA). La ventana de loop engineering ya cerró.
+deployado en Mac y CT, lectura a los 14 días; ver su entrada), ADR-060 Wave 1, y la sombra de `lh unit status` (abierta el
+2026-12-03; ver su entrada en MEDIA). La ventana de loop engineering ya cerró, y el kill
+criterion de adapters abrió el 2026-11-11 con veredicto por encima del umbral: se quedan
+(`docs/roadmap.md`, Theme 5).
 
 ---
 
 ## Done
 
 - [x] **Un handoff de Codex cuyo rollout ya se comprimió se reconoce como propio (2026-12-22)** — `context_inject._author_session_jsonl` buscaba el `source_jsonl` sólo como quedó escrito, así que al pasar Codex el rollout a `.jsonl.zst` el handoff salía marcado como viejo. Ahora prueba primero el path declarado y después el mismo con `.zst`, que conserva el mtime.
+- [x] **`lh status memory` ya no lista subdirectorios del store como proyectos** — filas como `insights` y `2026-08`; lo cerró #607 (`core/memory_store.py:store_memory_dirs`).
+- [x] **El opt-in del PRJ quedó sin objeto** — ADR-072 sacó el snapshot que escribía el worker, así que no hay marker que agregar.
 - [x] **El ingest lee los rollouts que Codex comprime a `.jsonl.zst` (2026-12-22)** — 1.216 rollouts quedaban fuera y 68 sesiones seguían `unknown_model` después de sumar sus tarifas. `agents/transcript_files.py` abre las dos formas y le saca el nombre a la sesión para los lectores que reciben rollouts de Codex, con `backports.zstd` hasta Python 3.13 y la stdlib desde 3.14. Medido sobre una copia de la base: las 68 toman precio y `effort`, los tokens suman igual y no aparece ninguna fila nueva; los 30 comprimidos sin fila no registran uso (`codex-evidence.md` §5.6). Cada ingest relee todo: pasó de 34 a 68 s de reloj (20 a 32 s de CPU) en ese host.
 
 - [x] **Inferencia con Claude: un solo argv de aislamiento para `claude -p`, y el gasto en `metrics.db` (2026-11-01)** — la entrada que dejó F7 (ADR-039) se cierra en tres PRs. **Métricas:** #577 (`ClaudeBackend` corre `--output-format json`, `run_inference` graba una fila por modelo vía `llm/usage.py:record_usage`, `workload = "inference:<role>"`) y #579 (`lh exec --role R --workload X` graba `inference:R:X` y el envelope llena los tokens). **Un argv:** la parte compartida del aislamiento (`-p`, `--output-format json`, `--setting-sources ""`) vive en `core/claude_headless.py` (`HEADLESS_PRINT_FLAG`, `HEADLESS_ISOLATION_FLAGS`) y la derivan `ClaudeBackend` y `ClaudeCodeAdapter.headless_argv`; cada una conserva su diferencia deliberada (evaluador: `--no-session-persistence`, sin tools; exec: transcript, guards re-inyectados, flags de tools). El módulo vive en `core/` porque ni `llm/` ni `agents/` se importan entre sí. El argv final de los dos caminos es byte-idéntico al previo, probado contra literales capturados de `main` antes del refactor (`tests/unit/test_headless_isolation_argv.py`). PR #580.
@@ -222,7 +227,7 @@ Este ledger se escribe en español. Las entradas se appendean en el orden en que
 - [x] **Worktrees para todo cambio** — non-negotiable #1, `/new-worktree` + `/cleanup-worktree`
 - [x] **Strict TDD con /tdd-check** — pytest + ruff + mkdocs build como gate pre-commit
 - [x] **Rename completo a lazy-claudecode** — repo, scripts, docs, vault, QMD
-- [x] **Learnings review semanal** — `lazy-vault learnings-review` (lazy-ai-tools), agendado en el CT de agents (domingos 10:00 ART) y escribe `Meta/Weekly-Reviews/LR-YYYY-WNN.md`. Propone, no aplica: ninguna de sus acciones se aplicó nunca (10 571 notas, todas `active`); el cierre del loop está en `lazy-ai-tools/docs/superpowers/specs/2026-11-13-learnings-loop-closure-design.md`
+- [x] **Learnings review semanal** — `lazy-vault learnings-review` (lazy-ai-tools), agendado en el CT de agents (domingos 10:00 ART) y escribe `Meta/Weekly-Reviews/LR-YYYY-WNN.md`. Nació proponiendo sin aplicar; desde el 2026-11-15 el job corre con `--apply`. El cierre del loop está en `lazy-ai-tools/docs/superpowers/specs/2026-11-13-learnings-loop-closure-design.md`
 - [x] **Dedup semántico de learnings** — inyección de títulos existentes al prompt de evaluación
 - [x] **lcc-status monitoring dashboard**
 - [x] **Zsh completions** — deployment via `deploy.sh completions`
@@ -818,7 +823,7 @@ Cada una mezcla responsabilidades no relacionadas: recolección de contexto y re
 
 ### `memory_dir`'s docstring is stale since #463, and two CLI callers skip the `NullAdapter` guard
 
-**Por qué:** `hooks/builtins/_shared.py:241-242` dice que `memory_dir` "otherwise keeps writing exactly where it always did", pero desde #463 `resolve_memory_dir` devuelve `None` para un agente sin `sessions_subdir`, y `memory_dir` pasa ese `None` a `memory_dir_for` (`core/memory_store.py:75`), que tiene dos salidas: sin knowledge store, `raise ValueError("no knowledge store and no legacy project dir to fall back to")`; con store y clave `local/`, el guard de `:75` exige un legacy dir no-`None` y cae, así que la memoria se publica bajo `local/` — justo lo que el comentario de `:71-74` dice que no debe pasar. Solo `NullAdapter` llega ahí: los seis builtins guardan con `session_path(...) is None` antes de llamar, pero `cli/doctor_cmd.py:890` y `cli/memory_cmd.py:278` no tienen ese guard.
+**Por qué:** el docstring de `memory_dir` (`hooks/builtins/_shared.py`) dice que "otherwise keeps writing exactly where it always did", pero desde #463 `resolve_memory_dir` devuelve `None` para un agente sin `sessions_subdir`, y `memory_dir` pasa ese `None` a `memory_dir_for` (`core/memory_store.py:75`), que tiene dos salidas: sin knowledge store, `raise ValueError("no knowledge store and no legacy project dir to fall back to")`; con store y clave `local/`, el guard de `:75` exige un legacy dir no-`None` y cae, así que la memoria se publica bajo `local/` — justo lo que el comentario de `:71-74` dice que no debe pasar. Solo `NullAdapter` llega ahí: los seis builtins guardan con `session_path(...) is None` antes de llamar, pero `_project_memory_dir` en `cli/doctor_cmd.py` y en `cli/memory_cmd.py` no tiene ese guard.
 **Acción:** bajo TDD con `NullAdapter`, decidir qué hace `memory_dir` con `None` (devolver `Path | None`, o rechazar el publish a `local/` cuando el legacy es `None`); después corregir el docstring y agregar el guard a los dos callers de CLI. Prioridad MEDIA.
 
 ---
@@ -838,12 +843,6 @@ Cada una mezcla responsabilidades no relacionadas: recolección de contexto y re
 **Por qué:** las sesiones del revisor de aprobaciones de Codex (`turn_context.model = codex-auto-review`, `thread_source = guardian_review`) quedan sin precio a propósito (ADR-061), pero entran en el denominador de `lh status tokens`: `96/131` en una semana medida, con las 35 que faltan todas de ese modelo. El número parece un hueco de pricing y no lo es.
 
 **Acción:** mostrarlas en una línea propia (`codex-auto-review: N sessions, unpriced by policy (ADR-061)`) en vez de sacarlas del denominador, para no esconder su volumen, y ajustar la frase de `docs/how/cost-reporting.md` que lo describe.
-
-### `lh status memory` lista filas espurias en cero
-
-**Por qué:** con el store real, la tabla incluye filas como `insights`, `2026-08` y `2026-09`, que son subdirectorios del memory dir de un proyecto y no proyectos. Se vio al verificar el fix del cuelgue de `decode_project_name`.
-
-**Acción:** que la vista (`monitoring/views/memory.py`) cuente sólo directorios que son proyectos del store, con un test que ponga esos subdirectorios en el fixture.
 
 ### `stop-verify-guard` sin flag propio, y su silencio es ambiguo
 
@@ -876,20 +875,35 @@ los dos hosts y nada consume esas colas; se aceptaron como falso positivo el
 2026-09-24. **Acción:** limpiarlas si Cloud se activa alguna vez, o si el ruido
 en `engram doctor` empieza a tapar hallazgos reales. Prioridad BAJA.
 
+### `lh memory decay` no cuenta las reafirmaciones de `## Also seen`
+
+**Por qué:** desde #598 una sesión que repite un aprendizaje agrega una línea fechada
+en `## Also seen` de la nota, pero `core/decay.py:find_decay_candidates` mide la edad
+sólo por `origin_session`: una nota reafirmada ayer es candidata igual (ADR-040,
+Evolution 2026-12-22). El job semanal del CT no usa este comando: `lazy-vault` tiene su
+propio decay. **Acción:** decidir si
+la edad sale de la última línea de `## Also seen`; si sí, con TDD. Prioridad BAJA.
+
+### `lh selftest --fix` no hace nada
+
+**Por qué:** `cli/selftest_cmd.py` declara el flag y nunca lee el parámetro; el `--help`
+promete reparar. **Acción:** sacarlo o implementarlo, con TDD. Prioridad BAJA.
+
 ### `memory/engram.py:run_engram()` no tiene callers
 
 **Por qué:** encontrado por el inventario de la migración a 2.1.0; ningún
 módulo de `src/` lo llama. **Acción:** borrarlo con TDD o documentar para qué
 se guarda. Prioridad BAJA.
 
-### Cinco copias de `_atomic_write` divergieron después de #460
+### Cuatro copias de `_atomic_write` divergieron después de #460
 
-**Por qué:** del review de `compound-queue` sobre #460 — hay cinco
-implementaciones de `_atomic_write` en el repo (compound loop, session export,
-`memory_cmd.py`, y dos más), y ya no son la misma función: el compound loop
+**Por qué:** del review de `compound-queue` sobre #460 — hay cuatro
+implementaciones de `_atomic_write` en el repo (`knowledge/compound_loop.py`,
+`knowledge/session_export.py`, `cli/memory_cmd.py` y `core/decay.py`; la quinta se
+fue con ADR-072), y ya no son la misma función: el compound loop
 escribe a un temp con nombre uuid abierto en modo `"x"` y lo unlinkea si falla,
 mientras `knowledge/session_export.py:_atomic_write` sigue con un `.name.tmp`
-fijo. Ver ADR-011, Evolution 2026-09-24. **Acción:** consolidar las cinco copias en una sola función
+fijo. Ver ADR-011, Evolution 2026-09-24. **Acción:** consolidar las cuatro copias en una sola función
 compartida, o documentar por qué cada una necesita su propio contrato.
 Prioridad BAJA.
 
@@ -901,14 +915,6 @@ worker del compound loop toma con `memory_dir_lock` no figura en el
 libera y no queda contenido sensible), pero un `git add -A` corrido con el
 proceso vivo lo trackearía. **Acción:** agregar `.memory.lock` al `.gitignore`
 del store. Prioridad BAJA.
-
-### `copilot-probe1.sh:165` falló shellcheck — cerrado por #389
-
-**Por qué:** la invocación de `find` en `specs/gates/probes/copilot-probe1.sh:165` falla con SC2227 más dos SC2261 (varias redirecciones compitiendo por stderr). Reproducido con `uvx --from shellcheck-py shellcheck --severity=warning`. Nada lo detecta hoy: los dos tests `test_shellcheck_is_clean` (`tests/integration/test_f9_gate_dry_run.py:222`, `tests/integration/test_f7_run_installed.py:195`) están `skipif(shutil.which("shellcheck") is None)`, `shellcheck-py` no está en `[dependency-groups].dev` y ningún workflow lo instala — o sea que **nunca corrieron en ningún lado**.
-
-**Estado: arreglado**, no meramente asignado. PR #389 lo cierra —una sola redirección final en lugar de las dos que competían— y en la misma pasada sube `shellcheck-py` al grupo dev y agrega `tests/integration/test_gate_scripts_shellcheck.py`, sin `skipif`, que es lo que vuelve el hallazgo verificable en el momento en que aterriza. Los dos `test_shellcheck_is_clean` viejos conservan su `skipif`, ahora redundante porque el binario siempre está. Entra en 0.72.0; ver su entrada en §Done. Se deja anotado acá para que el próximo audit no lo levante como nuevo.
-
-**Fuente:** `/coherence-audit` antes de 0.72.0, seed 2c y decisión 4; cerrado por #389.
 
 ### `--dangerously-bypass-hook-trust` está medido, pero el ledger no lo dice
 
@@ -1110,14 +1116,6 @@ sync-claude (dos profiles con `system_docs()` distinto). Ninguno pertenece a F7:
 volvería a ser el problema que la opción 2 acaba de resolver.
 
 ## ADR decisions pending
-
-### El rollout del estado de sesión al PRJ requiere opt-in revisado
-
-**Implementación cerrada 2026-09-19.** El worker acepta transcripts Claude y
-Codex, resuelve el repo canónico también desde worktrees y sólo reemplaza una
-sección única con marker `generated by lazy-harness`; fences, contenido humano,
-PRJ ausente o ambiguo quedan como no-op logueado. Falta archivar y agregar el
-marker a PRJ-LazyHarness mediante un cambio externo revisado.
 
 - ~~**Legacy ADR-010 Ollama backend**~~ — cerrado. Promovido por [ADR-033](adrs/033-llm-backend-abstraction.md) y hecho utilizable por [ADR-039](adrs/039-role-routed-inference.md) (ruteo por rol).
 - **Legacy ADR-013 Proactivity levels per profile** — promover o descartar. Criterio: si agregás un tercer perfil, promoverlo; si no, descartar.

@@ -143,8 +143,8 @@ frozen on 2026-09-15 only after a second, non-identity adapter had run against
 it. The design and its blast-radius document were accepted on 2026-09-18 on an
 end-to-end acceptance run against the second agent — 17 assertions, none failed.
 
-Adoption is measured, not assumed: a kill criterion opens on **2026-11-11** and
-compares launches on a non-Claude profile against the trailing Claude baseline.
-Below the threshold the adapters are removed rather than kept. `lh doctor`
-prints `horizon opens 2026-11-11` until then. See [the roadmap](../roadmap.md),
+Adoption is measured, not assumed: a kill criterion compares
+launches on a non-Claude profile against the trailing Claude baseline, and below
+the threshold the adapters are removed rather than kept. Its horizon opened on
+**2026-11-11** above the threshold; `lh doctor` prints the current verdict. See [the roadmap](../roadmap.md),
 Theme 5.

@@ -227,6 +227,9 @@ parent step 9 — a real `CodexAdapter`. Measured today:
 > launches and `monitoring/db.py` creates the `launches` table — and step 9
 > happened: ADR-044 replaced the throwaway with the real `CodexAdapter`. The
 > clock has started; the horizon opens on 2026-11-11 (`docs/roadmap.md`).
+>
+> **Evolution (2026-12-22).** The horizon opened and the verdict was above the
+> threshold, so the adapters stay (`docs/roadmap.md`, Theme 5).
 
 There is therefore no evidence either way, which is a different statement from
 "the criteria are satisfied". The honest reading is that this step was taken

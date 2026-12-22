@@ -50,3 +50,11 @@ The runner's job is deliberately tiny: iterate, collect, aggregate. All logic li
 ## Evolution — 2026-09-23: `profile_check` asks the profile's own agent
 
 `profile_check` no longer demands `CLAUDE.md` and `settings.json` from every profile. It checks that the config dir exists, that each system doc the profile's adapter declares (`system_docs()`) is present, and — only for an agent whose `config_targets()` include `settings.json` — that the file is valid JSON with a hook shape Claude Code accepts. It does not check that symlinks resolve, which the description above implied. A Codex profile is judged by `AGENTS.md` (#446).
+
+## Evolution — noted 2026-12-22: the check list and the result shape
+
+- `loop_events_check` (#163) joins the seven groups listed above: it drives the
+  shipped hooks and verifies the rows they write. One module can register more
+  than one check; `cli/selftest_cmd.py` is the list.
+- `CheckStatus` is `PASSED | FAILED | WARNING`, and `CheckResult` carries group,
+  name, status and message. The fix hint was never added.

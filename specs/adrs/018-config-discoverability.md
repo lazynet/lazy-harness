@@ -42,7 +42,7 @@ The user runs `lh doctor` when they feel like checking on their setup — never 
 
 A new `lh config` command group provides interactive init wizards on a per-feature basis. Each feature owns a subcommand that walks the user through opt-in, collects the required options, and writes a correct TOML block into the active profile's config file.
 
-- `lh config metrics --init` — interactively builds a `[metrics]` block (which sinks, which URL for http_remote, identity resolution)
+- `lh config metrics --init` — interactively builds a `[metrics]` block (which sinks, which URL for http_remote, identity resolution). *(Not implemented, noted 2026-12-22: `[metrics]` is edited by hand.)*
 - `lh config knowledge --init` — will interactively build a `[knowledge]` block once that slice lands
 - `lh config <future-feature> --init` — each extension point defines its own init flow when it ships
 

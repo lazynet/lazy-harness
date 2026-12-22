@@ -157,13 +157,19 @@ cwd: /Users/me/code/lazy-harness
 project: lazy-harness
 profile: personal
 session_type: personal
+project_key: "github.com/me/lazy-harness"
+project_root: "/Users/me/code/lazy-harness"
+source_profile: "claude-personal"
+source_identity: "personal"
 branch: docs/restructure
 claude_version: 1.2.3
 messages: 47
 ---
 ```
 
-Body: a sequence of `## User` and `## Claude` blocks with the extracted text, separated by blank lines. Tool-use blocks are intentionally not included — they would explode file size and are already captured by `pre-compact` for the sessions where file-touch history matters.
+`type` and the version key follow the agent: a Codex session has `type: codex-session` and `codex_version`.
+
+Body: a sequence of `## User` and `## Claude` blocks (`## Assistant` for Codex) with the extracted text, separated by blank lines. Tool-use blocks are intentionally not included — they would explode file size and are already captured by `pre-compact` for the sessions where file-touch history matters.
 
 ### Idempotence
 
@@ -179,10 +185,10 @@ The compound-loop worker writes one markdown file per distinct learning into the
 
 For the full flow, see [how the memory compound loop works](memory-compound.md). The key points for the pipeline:
 
-- A learning file is **never replaced or deleted**. This is intentional — a learning is a snapshot of a specific session's insight. The only change a note ever receives is a dated line appended under its `## Also seen` section when a later session restates it.
+- A learning file is **never replaced or deleted**. This is intentional — a learning is a snapshot of a specific session's insight. A note changes in two ways only: a dated line appended under its `## Also seen` section when a later session restates it, and the `status` and `deprecated_*` fields that `lh memory decay --apply` fills in.
 - Deduplication has two layers. The worker passes the titles of the 50 most recent active learnings into the prompt with explicit "do not generate semantic duplicates" instructions, and `persist_results` then folds any learning whose title is a near-paraphrase (IDF-weighted cosine of at least 0.7) of an active note into that note's `## Also seen` section instead of writing a new file.
 - Learnings carry a `scope` field (`universal | backend | infra | consulting`) that lets future queries slice by applicability.
-- Nothing prunes or merges near-duplicates after the fact. The tree is append-only by construction and reviewing it is a manual read — the framework ships no learnings-review job.
+- Nothing prunes or merges near-duplicates after the fact. No file is ever removed and reviewing the tree is a manual read — the framework ships no learnings-review job.
 
 ## Transport: the store is a git repository
 

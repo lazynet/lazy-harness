@@ -63,3 +63,11 @@ Two detections, reported separately, over one or every project's `decisions.json
 ## Implementation
 
 `src/lazy_harness/core/decay.py`, `src/lazy_harness/core/reconcile.py`, and the `lh memory decay` / `lh memory reconcile` commands in `src/lazy_harness/cli/memory_cmd.py`. Tests mirror both modules under `tests/unit/core/` and the CLI surface under `tests/unit/cli/test_memory_decay.py` and `tests/unit/cli/test_memory_reconcile.py`. See [`specs/designs/2026-09-10-harness-improvements-design.md`](../designs/2026-09-10-harness-improvements-design.md), Track 3.
+
+## Evolution — 2026-12-22: a restatement does not reset the clock
+
+Since #598 a later session that restates a learning appends a dated line under
+the note's `## Also seen`. `find_decay_candidates` does not read it: age comes
+from `origin_session` alone, so a note restated yesterday is still a candidate
+once its first session is past the horizon. That narrows the
+Decision's "nobody has reinforced": a restatement does not count. Whether it should is open in `specs/backlog.md`.

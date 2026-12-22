@@ -146,7 +146,7 @@ Steps when the event fires:
 
 1. Take the transcript path from the normalised event (`HookEvent.transcript_path`), and use it only when a file is actually there — at compaction time it always is, but the same helper serves `SessionStart`, where the agent names a transcript it has not written yet.
 2. Copy the raw transcript to `<agent runtime dir>/compact-backups/<timestamp>-<project>.jsonl`. This is the forensic backup; nothing in the framework relies on it, but `lh` users can re-run compound loop against it if needed.
-3. Parse `role` and `content` from each JSONL record's `message`. Extract the last up to 5 non-trivial human messages (length ≥ 15 chars, truncated to 200 chars each) from either string content or `text` blocks; skip `tool_result` content. Collect file paths from assistant `tool_use` blocks' `input.file_path` or `input.path` (sorted, deduplicated, last 10 kept), then render them as `## Tasks in progress` and `## Files worked on`.
+3. Parse `role` and `content` from each JSONL record's `message`. Extract the last up to 5 non-trivial human messages (more than 15 chars, truncated to 200 chars each) from either string content or `text` blocks; skip `tool_result` content. Collect file paths from assistant `tool_use` blocks' `input.file_path` or `input.path` (sorted, deduplicated, last 10 kept), then render them as `## Tasks in progress` and `## Files worked on`.
 
 4. Append the last 3 `summary` fields of `decisions.jsonl` and of `failures.jsonl` from the memory directory, as `## Recent decisions` and `## Recent failures`. These read the memory store rather than the transcript.
 5. If the summary came out non-empty, write it to `<memory_dir>/pre-compact-summary.md` with a generation timestamp in an HTML comment — the same resolved directory every other memory writer uses (see `compound-loop` below).
@@ -169,7 +169,7 @@ Flow:
 3. Parse it into metadata + messages. A session is interactive when a `permission-mode` or `last-prompt` record appears anywhere in it (for Codex, a user `response_item`); otherwise it is skipped as `non-interactive`.
 4. Filter sessions under `min_messages` (default 4) — scratch prompts never make it into the knowledge tree.
 5. Classify the session by cwd heuristics (see [ADR-011](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/011-session-export-and-classification.md)) to compute `profile` and `session_type`.
-6. Write to `<store>/sessions/YYYY-MM/YYYY-MM-DD-<short-id>.md` with frontmatter (`session_id`, `cwd`, `project`, `profile`, `session_type`, `branch`, `claude_version`, `messages`) and a body of `## User` / `## Claude` sections.
+6. Write to `<store>/sessions/YYYY-MM/YYYY-MM-DD-<short-id>.md` with frontmatter (`type`, `session_id`, `date`, `cwd`, `project`, `profile`, `session_type`, `project_key`, `project_root`, `source_profile`, `source_identity`, `branch`, `<agent>_version`, `messages`) and a body of `## User` / `## Claude` sections (`## Assistant` for Codex).
 7. Atomic write via tempfile + `os.replace` (iCloud / Dropbox safe).
 8. If `qmd` is on PATH, run `qmd update` to re-index.
 

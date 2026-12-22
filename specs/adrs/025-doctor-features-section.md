@@ -40,3 +40,11 @@ The helper lives at `src/lazy_harness/features.py` (top-level, not under `cli/`)
 - Version drift surfaces at doctor time without needing a separate `lh version-check` command. Pin mismatches are visible inline next to each tool.
 - The standalone QMD line that lived in `doctor_cmd.py` is removed — the Features section subsumes it. There is no behaviour difference for QMD users; the message just moves into the new section.
 - The `broken` state guarantees that a misconfigured profile (e.g. user enabled engram in config but uninstalled the binary) fails `lh doctor` instead of silently producing a broken `settings.json` on the next `lh deploy`. This is the same defensive posture as the existing "profile dir missing" check.
+
+## Evolution — noted 2026-12-22: the registry replaced the per-tool function
+
+- Since 2026-08-17 (#184) `collect_feature_statuses` derives its rows from the capability registry
+  ([ADR-035](035-capability-registry.md)): a new tool registers a capability
+  with `kind="tool"`, not a status function.
+- The wizards shipped in [ADR-026](026-config-wizards.md), and ADR-018 is
+  `accepted`.

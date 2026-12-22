@@ -96,7 +96,7 @@ Claude Code reports which TTL a cache write used, under `usage.cache_creation`:
 "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 26038}
 ```
 
-`split_cache_creation()` in `monitoring/collector.py` is the single place that reads it, and both transcript readers go through it. The two buckets stay separate as far as `calculate_cost()`, which prices each at its own rate.
+Two functions read it: `_cache_creation_split()` in `agents/claude_code.py`, which ingest uses, and `split_cache_creation()` in `monitoring/collector.py`, which prices a timed-out `lh exec`. `tests/unit/test_transcript_reader_parity.py` asserts they agree. Codex reports no split. The two buckets stay separate as far as `calculate_cost()`, which prices each at its own rate.
 
 They are recombined immediately after. The stored `session_stats.cache_create` column and the emitted `MetricEvent` carry one **total** cache-write token count, as they always have — only the cost changes. Splitting the column would cost a schema migration and a wire-format bump for a distinction no reader consumes; if re-pricing history ever needs it, the split can be added then.
 
@@ -264,7 +264,7 @@ If an ingest drain raises an exception or reports failed deliveries, the command
 | HTTP non-2xx | Mark `failed` with `error="HTTP <code>"`. Row stays pending; `attempts` increments; next-retry timestamp set with exponential backoff. |
 | Network error / timeout | Same as non-2xx, with `error=<exception class>`. |
 
-Backoff per row: first failure waits 1 s, then doubles, capped at 300 s. The cap means an event genuinely stuck on a broken backend retries every 5 minutes forever — up to whatever `[metrics].pending_ttl_days` you set, after which expired rows are pruned.
+Backoff per row: first failure waits 1 s, then doubles, capped at 300 s. Every drain clears the pending retry timestamps before it claims rows, though, so in practice an event stuck on a broken backend is retried as soon as a drain's batch reaches it, however recent its last failure — up to whatever `[metrics].pending_ttl_days` you set, after which expired rows are pruned.
 
 End-to-end idempotency comes from the `event_id` field on every `MetricEvent`. The receiving backend is expected to upsert by it. Re-sending after a crash mid-POST is therefore safe.
 
@@ -327,7 +327,8 @@ SQL
 ## Pointers
 
 - Pipeline: `src/lazy_harness/monitoring/ingest.py`
-- Producer: `src/lazy_harness/monitoring/collector.py`
+- Producer: each adapter's `read()` under `src/lazy_harness/agents/`
+- `lh exec` pricing of a timed-out session: `src/lazy_harness/monitoring/collector.py`
 - Sink + schema: `src/lazy_harness/monitoring/db.py`
 - Pricing table: `src/lazy_harness/monitoring/pricing.py`
 - Sinks: `src/lazy_harness/monitoring/sinks/{sqlite_local,http_remote,worker}.py`

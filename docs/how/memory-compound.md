@@ -76,7 +76,7 @@ Steps, in order:
    cwd=/Users/x/repo
    session_jsonl=/Users/x/.claude/projects/.../<id>.jsonl
    session_id=<full-id>
-   memory_dir=/Users/x/repos/lazy/lazy-knowledge/memory/github.com/lazynet/lazy-harness
+   memory_dir=/Users/x/knowledge-store/memory/github.com/me/my-repo
    timestamp=2026-04-13T18:32:45-03:00
    ```
    `session_jsonl` points at the checkout the session actually ran in; `memory_dir` is resolved by `core/memory_store.py` against the project's **identity** — its normalised git remote — not against the path of the checkout. Distilled memory outlives any one branch and any one machine, so a session run inside `repo/.worktrees/feat` appends to the same `decisions.jsonl` as one run from the main checkout, and so does the same repository cloned elsewhere. See [where memory lives](../why/memory-model.md#where-memory-lives).
@@ -290,7 +290,7 @@ Every worker invocation passes the current tail of decisions, failures, and lear
 
 This is why `collect_existing_learnings` has a `limit` parameter (default 50): the prompt has to stay bounded, but 50 entries is enough to cover the semantic neighborhood of "what was I learning in the last few weeks".
 
-When a genuinely duplicate learning sneaks past the LLM filter, the title-similarity fold catches it: `persist_results` compares the new title with every active note's title (IDF-weighted cosine, `DUPLICATE_TITLE_THRESHOLD` = 0.7) and, at or above it, appends one line to the matched note's `## Also seen` instead of writing a new file. The per-title filename check is the exact-slug backstop: an existing file is never overwritten. Nothing merges or deletes notes after the fact; pruning the tree is a manual read of the directory.
+When a genuinely duplicate learning sneaks past the LLM filter, the title-similarity fold catches it: `persist_results` compares the new title with every active note's title (IDF-weighted cosine, `DUPLICATE_TITLE_THRESHOLD` = 0.7) and, at or above it, appends one line to the matched note's `## Also seen` instead of writing a new file. The per-title filename check is the exact-slug backstop: an existing file is never overwritten. Nothing deletes notes after the fact, and no hook merges them. `lh memory decay --apply`, or an external review job you schedule, can mark a note `status: superseded` in its frontmatter.
 
 ## What the loop does NOT do
 

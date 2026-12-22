@@ -20,7 +20,7 @@ Built-in hook at `src/lazy_harness/hooks/builtins/pre_compact.py` that runs on e
 
 1. **Back up the raw transcript.** Copy the full JSONL to `~/.claude/compact-backups/<timestamp>-<project>.jsonl`. This is a pure forensic artefact — if compaction destroys something we wanted, the raw history is still on disk.
 2. **Extract a structured summary.** `parse_transcript` walks the JSONL and collects:
-   - The last up-to-5 non-trivial user messages (≥15 chars, truncated to 200). These are the recent intents.
+   - The last up-to-5 non-trivial user messages (more than 15 chars, truncated to 200). These are the recent intents.
    - Every file path that appears in an assistant `tool_use` block's `input.file_path` or `input.path`. Sorted, deduplicated, last 10 kept. These are the files the session has been working on.
 3. **Write the summary to `memory/pre-compact-summary.md`** inside the project's memory directory (`<CLAUDE_CONFIG_DIR>/projects/<encoded-cwd>/memory/pre-compact-summary.md`). The file starts with an HTML comment recording the generation timestamp.
 4. **Print the summary as plain text on stdout**, preceded by `SUMMARY_PREAMBLE`. Claude Code's PreCompact executor joins the raw stdout of every successful hook and passes it to the compaction summariser as `newCustomInstructions`. This point originally specified `hookSpecificOutput.additionalContext`; that event has no such output variant and the payload was rejected on every compaction. Corrected by ADR-036.

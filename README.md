@@ -236,7 +236,7 @@ Actively developed. Versioned via [release-please](https://github.com/googleapis
 - **Platforms:** macOS 13+ (Apple Silicon and Intel), Linux (tested on Arch, Debian, Ubuntu).
 - **Windows:** not supported yet.
 - **Supported agents:** [Claude Code](https://claude.com/claude-code) and [Codex CLI](https://developers.openai.com/codex/cli) as first-class adapters; [Copilot CLI](https://github.com/github/copilot-cli) partially, with its unmeasured surface documented rather than guessed. See [supported agents](https://lazynet.github.io/lazy-harness/agents/) for the capability matrix.
-- **Multi-agent adoption is measured, not assumed.** A kill criterion opens on 2026-11-11 and compares launches on a non-Claude profile against the trailing Claude baseline; below the threshold the adapters are removed rather than kept.
+- **Multi-agent adoption is measured, not assumed.** A kill criterion compares launches on a non-Claude profile against the trailing Claude baseline; below the threshold the adapters are removed rather than kept. Its horizon opened on 2026-11-11 above the threshold.
 
 ## Contributing
 
