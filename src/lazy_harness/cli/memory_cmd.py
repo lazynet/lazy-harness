@@ -1275,17 +1275,18 @@ def _default_learnings_dir() -> Path | None:
     type=int,
     default=90,
     show_default=True,
-    help="Mark active learnings whose origin_session is at least this old.",
+    help="Mark active learnings last stated at least this many days ago.",
 )
 @click.option("--apply", "do_apply", is_flag=True, help="Write status: superseded. Off by default.")
 def decay(learnings_dir: Path | None, horizon_days: int, do_apply: bool) -> None:
     """Mark learnings with no reference in --horizon-days as superseded.
 
     Nothing in the harness logs when a learning is retrieved, so
-    `origin_session` age is the deterministic proxy for "unreferenced": a
-    learning still `active` after `--horizon-days` with no newer activity is
-    a candidate. Never deletes — a learning already marked anything but
-    `active` is skipped on every later run, so decay is safe to repeat.
+    age since `origin_session`, or since the newest `## Also seen` line when
+    that is later, is the deterministic proxy for "unreferenced": a learning
+    still `active` after `--horizon-days` is a candidate. Never deletes — a
+    learning already marked anything but `active` is skipped on every later
+    run, so decay is safe to repeat.
     Propose-only by default; pass --apply to write.
     """
     target = learnings_dir if learnings_dir is not None else _default_learnings_dir()
@@ -1305,7 +1306,8 @@ def decay(learnings_dir: Path | None, horizon_days: int, do_apply: bool) -> None
             rel = c.path.relative_to(target)
         except ValueError:
             rel = c.path
-        click.echo(f"  {rel}  (origin_session {c.origin_session}, {c.age_days}d) — {c.title}")
+        seen = f", last seen {c.last_seen}" if c.last_seen != c.origin_session else ""
+        click.echo(f"  {rel}  (origin_session {c.origin_session}{seen}, {c.age_days}d) — {c.title}")
 
     if not do_apply:
         click.echo("")

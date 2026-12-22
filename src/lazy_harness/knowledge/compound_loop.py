@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from lazy_harness.core.config import Config
+from lazy_harness.core.decay import ALSO_SEEN_HEADING
 from lazy_harness.core.memory_store import memory_dir_lock
 from lazy_harness.core.proposals import expire_pending, rule_lines
 from lazy_harness.knowledge.evaluator_prompt import EVALUATOR_PROMPT_HEAD, is_evaluator_prompt
@@ -809,9 +810,6 @@ def _active_title_index(learnings_dir: Path) -> TitleIndex:
     return index
 
 
-_ALSO_SEEN = "## Also seen"
-
-
 def _append_also_seen(path: Path, line: str) -> None:
     """Add `line` to the note's `## Also seen` bullets, creating the section last.
 
@@ -819,8 +817,8 @@ def _append_also_seen(path: Path, line: str) -> None:
     its own block, not at the end of the file. The frontmatter is never touched.
     """
     lines = path.read_text(encoding="utf-8").split("\n")
-    if _ALSO_SEEN in lines:
-        start = lines.index(_ALSO_SEEN)
+    if ALSO_SEEN_HEADING in lines:
+        start = lines.index(ALSO_SEEN_HEADING)
         end = start + 1
         while end < len(lines) and not lines[end].startswith("## "):
             end += 1
@@ -829,7 +827,7 @@ def _append_also_seen(path: Path, line: str) -> None:
         lines.insert(end, line)
         text = "\n".join(lines)
     else:
-        text = "\n".join(lines).rstrip("\n") + f"\n\n{_ALSO_SEEN}\n\n{line}\n"
+        text = "\n".join(lines).rstrip("\n") + f"\n\n{ALSO_SEEN_HEADING}\n\n{line}\n"
     _atomic_write(path, text)
 
 

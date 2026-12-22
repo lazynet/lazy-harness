@@ -875,15 +875,6 @@ los dos hosts y nada consume esas colas; se aceptaron como falso positivo el
 2026-09-24. **Acción:** limpiarlas si Cloud se activa alguna vez, o si el ruido
 en `engram doctor` empieza a tapar hallazgos reales. Prioridad BAJA.
 
-### `lh memory decay` no cuenta las reafirmaciones de `## Also seen`
-
-**Por qué:** desde #598 una sesión que repite un aprendizaje agrega una línea fechada
-en `## Also seen` de la nota, pero `core/decay.py:find_decay_candidates` mide la edad
-sólo por `origin_session`: una nota reafirmada ayer es candidata igual (ADR-040,
-Evolution 2026-12-22). El job semanal del CT no usa este comando: `lazy-vault` tiene su
-propio decay. **Acción:** decidir si
-la edad sale de la última línea de `## Also seen`; si sí, con TDD. Prioridad BAJA.
-
 ### `memory/engram.py:run_engram()` no tiene callers
 
 **Por qué:** encontrado por el inventario de la migración a 2.1.0; ningún
@@ -900,6 +891,15 @@ escribe a un temp con nombre uuid abierto en modo `"x"` y lo unlinkea si falla,
 mientras `knowledge/session_export.py:_atomic_write` sigue con un `.name.tmp`
 fijo. Ver ADR-011, Evolution 2026-09-24. **Acción:** consolidar las cuatro copias en una sola función
 compartida, o documentar por qué cada una necesita su propio contrato.
+Prioridad BAJA.
+
+### Dos defaults del paquete llevan rutas de una instalación particular
+
+**Por qué:** `core/config.py` trae `/repos/lazy/` y `/repos/flex/` entre las
+`classify_rules` por defecto, y `knowledge/marker.py:DEFAULT_ROOT` es
+`~/repos/lazy/lazy-knowledge`. `docs/` los muestra porque describe el código tal
+cual es. **Acción:** decidir defaults neutros; cambiarlos altera la clasificación
+de quien no declara `classify_rules`, así que va con TDD y nota de migración.
 Prioridad BAJA.
 
 ### `.memory.lock` no está en el `.gitignore` del knowledge store
