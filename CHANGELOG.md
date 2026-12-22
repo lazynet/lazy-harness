@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.99.0](https://github.com/lazynet/lazy-harness/compare/v0.98.0...v0.99.0) (2026-12-22)
+
+
+### Features
+
+* read Codex rollouts compressed to .jsonl.zst ([#618](https://github.com/lazynet/lazy-harness/issues/618)) ([10cfe62](https://github.com/lazynet/lazy-harness/commit/10cfe62722eeb70fa66dcec7ac0812e15d844a06))
+
 ## [0.98.0](https://github.com/lazynet/lazy-harness/compare/v0.97.1...v0.98.0) (2026-12-22)
 
 
