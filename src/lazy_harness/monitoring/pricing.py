@@ -24,8 +24,8 @@ class ApiEquivalentPrice:
     basis: ApiPriceBasis | None = None
 
 
-_OPENAI_API_RATE_VERSION = "openai-2026-09-29"
-_ANTHROPIC_API_RATE_VERSION = "anthropic-2026-10-07"
+_OPENAI_API_RATE_VERSION = "openai-2026-12-11"
+_ANTHROPIC_API_RATE_VERSION = "anthropic-2026-12-21"
 # The dates each rate was published for, not the date it was read off the page.
 # A `None` end is a rate with no announced expiry — the window is open, which
 # is a different fact from a rate whose last covered day is known.
@@ -46,6 +46,12 @@ _OPENAI_API_RATE_WINDOWS: dict[str, tuple[date, date | None]] = {
     # "Released GPT-6.1 Sol (`gpt-6.1-sol`)", changelog entry dated 2026-09-29,
     # with these launch rates and no later price change or announced end.
     "gpt-6.1-sol": (date(2026, 9, 29), None),
+    # The changelog dates each release and records no price change since;
+    # rates read off the pricing page 2026-12-22, with no announced end.
+    "gpt-6.1-terra": (date(2026, 10, 26), None),
+    "gpt-6.2-astra": (date(2026, 11, 17), None),
+    "gpt-6.2-sol": (date(2026, 11, 17), None),
+    "gpt-6.3-astra": (date(2026, 12, 11), None),
     # "Starting July 30, GPT-5.6 Luna costs 80% less" — the changelog records
     # no change since, so the window opens on the cut and stays open.
     "gpt-5.6-luna": (date(2026, 7, 30), None),
@@ -110,6 +116,54 @@ _OPENAI_API_RATES: dict[tuple[str, str, str], dict[str, float]] = {
         "cache_read": 0.2,
         "cache_create": 5.0,
         "output": 15.0,
+    },
+    ("gpt-6.1-terra", "standard", "short"): {
+        "input": 1.0,
+        "cache_read": 0.05,
+        "cache_create": 1.25,
+        "output": 5.0,
+    },
+    ("gpt-6.1-terra", "standard", "long"): {
+        "input": 2.0,
+        "cache_read": 0.1,
+        "cache_create": 2.5,
+        "output": 7.5,
+    },
+    ("gpt-6.2-sol", "standard", "short"): {
+        "input": 2.0,
+        "cache_read": 0.1,
+        "cache_create": 2.5,
+        "output": 10.0,
+    },
+    ("gpt-6.2-sol", "standard", "long"): {
+        "input": 4.0,
+        "cache_read": 0.2,
+        "cache_create": 5.0,
+        "output": 15.0,
+    },
+    ("gpt-6.2-astra", "standard", "short"): {
+        "input": 8.0,
+        "cache_read": 0.4,
+        "cache_create": 10.0,
+        "output": 40.0,
+    },
+    ("gpt-6.2-astra", "standard", "long"): {
+        "input": 16.0,
+        "cache_read": 0.8,
+        "cache_create": 20.0,
+        "output": 60.0,
+    },
+    ("gpt-6.3-astra", "standard", "short"): {
+        "input": 8.0,
+        "cache_read": 0.4,
+        "cache_create": 10.0,
+        "output": 40.0,
+    },
+    ("gpt-6.3-astra", "standard", "long"): {
+        "input": 16.0,
+        "cache_read": 0.8,
+        "cache_create": 20.0,
+        "output": 60.0,
     },
     ("gpt-5.6-luna", "standard", "short"): {
         "input": 0.2,
@@ -265,6 +319,13 @@ DEFAULT_PRICING: dict[str, dict[str, float]] = {
         "cache_create": 5.0,
         "cache_create_1h": 8.0,
     },
+    "claude-opus-5-6": {
+        "input": 4.0,
+        "output": 20.0,
+        "cache_read": 0.2,
+        "cache_create": 5.0,
+        "cache_create_1h": 8.0,
+    },
     "claude-fable-5": {
         "input": 10.0,
         "output": 50.0,
@@ -323,6 +384,29 @@ DEFAULT_PRICING: dict[str, dict[str, float]] = {
         "cache_read": 0.1,
         "cache_create": 2.5,
         "cache_create_1h": 4.0,
+    },
+    "claude-sonnet-5-6": {
+        "input": 2.0,
+        "output": 10.0,
+        "cache_read": 0.1,
+        "cache_create": 2.5,
+        "cache_create_1h": 4.0,
+    },
+    # Fable 5.2 undercuts Fable 5.1 on every bucket; reads stay at 0.025x base
+    # input. Mythos 5.2 is published on the same line.
+    "claude-fable-5-2": {
+        "input": 8.0,
+        "output": 40.0,
+        "cache_read": 0.2,
+        "cache_create": 10.0,
+        "cache_create_1h": 16.0,
+    },
+    "claude-mythos-5-2": {
+        "input": 8.0,
+        "output": 40.0,
+        "cache_read": 0.2,
+        "cache_create": 10.0,
+        "cache_create_1h": 16.0,
     },
     # Haiku 5.5 is the one current model priced by prompt length. This row is
     # the rate for prompts up to 100K tokens; the higher tier lives in
@@ -488,6 +572,11 @@ API_RATE_TABLES: dict[str, ApiRateTable] = {
 # questions — this one says whether per-token pricing applied and succeeded,
 # exec's says which subsystem produced the number.
 COST_SOURCES: tuple[str, ...] = ("pricing", "subscription")
+
+
+# Real usage that ADR-061 leaves without an API-equivalent price on purpose:
+# no public rate exists for it, so naming it as a gap would fire on every run.
+UNPRICED_BY_POLICY: frozenset[str] = frozenset({"codex-auto-review"})
 
 
 def is_pseudo_model(model: str) -> bool:

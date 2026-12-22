@@ -408,16 +408,17 @@ def test_a_flat_rate_codex_profile_costs_nothing(home_dir: Path) -> None:
     assert rows[0]["billing_model"] == "flat_rate"
 
 
-def test_an_unpriced_model_on_a_flat_rate_profile_is_not_a_pricing_gap(
+def test_an_unpriced_model_on_a_flat_rate_profile_only_costs_the_api_equivalent(
     home_dir: Path,
 ) -> None:
-    """Real spend that is not per-token metered, so an absent rate is not a gap."""
+    """Billed cost has no gap here; the API-equivalent comparison does (ADR-061)."""
     _setup_codex(home_dir, billing_model="flat_rate")
     _codex_rollout(home_dir / ".codex-lazy", "01a0aa69-fce1-7930-a795-dc39a8c1ebb6", model="o9")
 
     result = CliRunner().invoke(cli, ["metrics", "ingest"])
     assert result.exit_code == 0, result.output
-    assert "o9" not in result.output
+    assert "no pricing for" not in result.output
+    assert "no API list price for o9" in " ".join(result.output.split())
 
 
 def test_ingesting_a_codex_profile_twice_stores_the_same_totals(home_dir: Path) -> None:

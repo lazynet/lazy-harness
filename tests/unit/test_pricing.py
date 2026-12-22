@@ -47,7 +47,7 @@ def test_api_equivalent_prices_one_observed_response(
     assert result.amount == pytest.approx(expected)
     assert result.status == "priced"
     assert result.basis is not None
-    assert result.basis.rate_table_version == "openai-2026-09-29"
+    assert result.basis.rate_table_version == "openai-2026-12-11"
 
 
 def test_api_equivalent_fails_closed_without_an_evidenced_service_tier() -> None:
@@ -143,6 +143,16 @@ def test_api_equivalent_fails_closed_outside_the_evidenced_rate_window(
         # Sol 6.1 was released 2026-09-29, with no announced end.
         ("gpt-6.1-sol", "2026-09-28", "unknown_tier"),
         ("gpt-6.1-sol", "2026-09-29", "priced"),
+        # Terra 6.1 was released 2026-10-26, Astra 6.2 and Sol 6.2 on
+        # 2026-11-17 and Astra 6.3 on 2026-12-11, none with an announced end.
+        ("gpt-6.1-terra", "2026-10-25", "unknown_tier"),
+        ("gpt-6.1-terra", "2026-10-26", "priced"),
+        ("gpt-6.2-astra", "2026-11-16", "unknown_tier"),
+        ("gpt-6.2-astra", "2026-11-17", "priced"),
+        ("gpt-6.2-sol", "2026-11-16", "unknown_tier"),
+        ("gpt-6.2-sol", "2026-11-17", "priced"),
+        ("gpt-6.3-astra", "2026-12-10", "unknown_tier"),
+        ("gpt-6.3-astra", "2026-12-11", "priced"),
     ],
 )
 def test_a_rate_window_spans_the_dates_the_vendor_published(
@@ -166,6 +176,35 @@ def test_a_rate_window_spans_the_dates_the_vendor_published(
     )
 
     assert result.status == expected
+
+
+@pytest.mark.parametrize(
+    ("model", "short", "long"),
+    [
+        ("gpt-6.1-terra", (1.0, 0.05, 1.25, 5.0), (2.0, 0.1, 2.5, 7.5)),
+        ("gpt-6.2-sol", (2.0, 0.1, 2.5, 10.0), (4.0, 0.2, 5.0, 15.0)),
+        ("gpt-6.2-astra", (8.0, 0.4, 10.0, 40.0), (16.0, 0.8, 20.0, 60.0)),
+        ("gpt-6.3-astra", (8.0, 0.4, 10.0, 40.0), (16.0, 0.8, 20.0, 60.0)),
+    ],
+)
+def test_gpt_6_point_releases_bill_the_published_rates(
+    model: str, short: tuple[float, ...], long: tuple[float, ...]
+) -> None:
+    """Read off the vendor's pricing page 2026-12-22, one bucket at a time."""
+    from lazy_harness.monitoring.pricing import price_api_response
+
+    for context_class, rates in (("short", short), ("long", long)):
+        for bucket, rate in zip(
+            ("input", "cache_read", "cache_create", "output"), rates, strict=True
+        ):
+            result = price_api_response(
+                model,
+                {bucket: 1_000_000},
+                service_tier="standard",
+                context_class=context_class,
+                on="2026-12-22",
+            )
+            assert result.amount == pytest.approx(rate), (context_class, bucket)
 
 
 def test_api_equivalent_keeps_sub_micro_response_costs() -> None:
@@ -728,6 +767,24 @@ def test_default_pricing_includes_sonnet_5_5() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("model", "expected"),
+    [
+        ("claude-opus-5-6", (4.0, 20.0, 0.2, 5.0, 8.0)),
+        ("claude-sonnet-5-6", (2.0, 10.0, 0.1, 2.5, 4.0)),
+        ("claude-fable-5-2", (8.0, 40.0, 0.2, 10.0, 16.0)),
+        ("claude-mythos-5-2", (8.0, 40.0, 0.2, 10.0, 16.0)),
+    ],
+)
+def test_default_pricing_includes_the_december_2026_models(
+    model: str, expected: tuple[float, ...]
+) -> None:
+    from lazy_harness.monitoring.pricing import default_pricing
+
+    buckets = ("input", "output", "cache_read", "cache_create", "cache_create_1h")
+    assert default_pricing()[model] == dict(zip(buckets, expected, strict=True))
+
+
 def test_default_pricing_includes_mythos_5_1() -> None:
     """claude-mythos-5-1 carries the same rates as claude-fable-5-1.
 
@@ -1037,16 +1094,16 @@ def test_a_per_token_codex_session_with_an_unrated_model_is_an_unpriced_gap() ->
     assert cost_source is None
 
 
-# What each Claude Code model alias resolved to, probed 2026-10-07 with
-# Claude Code 2.1.293: `claude -p --model <alias> --output-format json
+# What each Claude Code model alias resolved to, probed 2026-12-22 with
+# Claude Code 2.1.355: `claude -p --model <alias> --output-format json
 # "Reply with ok"` reports the resolved id as the `modelUsage` key. Re-probe
 # when Anthropic ships a model, and update this map: an alias that moves to an
-# unpriced model makes every `flat_rate` row `unknown_model` silently, because
-# `unknown_models` only fires for `per_token` profiles.
+# unpriced model drops every `flat_rate` row out of the API-equivalent total.
 CLAUDE_CODE_ALIAS_TARGETS = {
+    "fable": "claude-fable-5-2",
     "haiku": "claude-haiku-5-5",
-    "sonnet": "claude-sonnet-5-5",
-    "opus": "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-6",
+    "opus": "claude-opus-5-6",
 }
 
 
@@ -1198,7 +1255,7 @@ def test_anthropic_table_declares_a_derived_context_class() -> None:
     table = API_RATE_TABLES["anthropic"]
     assert table.dimensions == ("context_class",)
     assert table.required == ()
-    assert table.version == "anthropic-2026-10-07"
+    assert table.version == "anthropic-2026-12-21"
 
 
 def test_only_a_model_with_a_long_tier_has_distinct_long_rates() -> None:
@@ -1228,7 +1285,7 @@ def test_api_equivalent_derives_the_haiku_5_5_class_from_the_prompt() -> None:
     assert result.status == "priced"
     assert result.amount == pytest.approx(0.122501)
     assert result.basis is not None
-    assert result.basis.rate_table_version == "anthropic-2026-10-07"
+    assert result.basis.rate_table_version == "anthropic-2026-12-21"
 
 
 def test_an_explicit_anthropic_context_class_beats_the_derivation() -> None:

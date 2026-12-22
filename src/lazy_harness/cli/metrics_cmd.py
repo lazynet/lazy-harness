@@ -103,6 +103,15 @@ def metrics_ingest(dry_run: bool, verbose: bool) -> None:
             f"those sessions were priced at $0. Add rates under "
             f"[bold]\\[monitoring.pricing][/bold] in config.toml."
         )
+    # A `per_token` gap is already named above; repeating it here would read as
+    # a second problem.
+    if no_list_price := report.no_list_price_models - report.unknown_models:
+        names = ", ".join(sorted(no_list_price))
+        console.print(
+            f"[yellow]![/yellow] no API list price for {names} — "
+            f"those sessions are missing from the API-equivalent total. "
+            f"Upgrade lazy-harness for newer rates."
+        )
     if report.errors and verbose:
         for err in report.errors:
             console.print(f"[red]  {escape(str(err))}[/red]")

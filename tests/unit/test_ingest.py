@@ -317,6 +317,57 @@ def test_ingest_profile_flat_rate_does_not_flag_unknown_models(tmp_path: Path) -
     db.close()
 
 
+def test_ingest_profile_flat_rate_names_a_model_without_a_list_price(tmp_path: Path) -> None:
+    """The API-equivalent figure loses the row, and nothing else says so."""
+    from lazy_harness.monitoring.db import MetricsDB
+    from lazy_harness.monitoring.ingest import ingest_profile
+    from lazy_harness.monitoring.pricing import load_pricing
+
+    prof = _profile(tmp_path, "lazy")
+    _write_session(
+        prof.config_dir / "projects",
+        "-Users-foo-repos-demo",
+        "33333333-4444-5555-6666-777777777777",
+        [
+            _assistant_msg(model="claude-future-model-99", inp=100, out=50, msg_id="m1"),
+            _assistant_msg(model="claude-opus-5-5", inp=100, out=50, msg_id="m2"),
+        ],
+    )
+
+    db = MetricsDB(tmp_path / "metrics.db")
+    report = ingest_profile(prof, db, load_pricing(), billing_model="flat_rate")
+    db.close()
+    assert report.no_list_price_models == {"claude-future-model-99"}
+
+
+def test_ingest_does_not_flag_a_model_left_unpriced_by_policy(tmp_path: Path) -> None:
+    """ADR-061 leaves `codex-auto-review` unpriced; naming it every run is noise."""
+    from lazy_harness.agents.codex import CodexAdapter
+    from lazy_harness.monitoring.db import MetricsDB
+    from lazy_harness.monitoring.ingest import ingest_profile
+    from lazy_harness.monitoring.pricing import load_pricing
+
+    prof = _codex_profile(tmp_path)
+    _write_rollout(prof, "review", _codex_turn("codex-auto-review"), _codex_usage("r1", 10, 5))
+    db = MetricsDB(tmp_path / "m.db")
+    report = ingest_profile(
+        prof, db, load_pricing(), agent=CodexAdapter(), billing_model="flat_rate"
+    )
+    status = db.query_stats(period="all")[0]["api_equivalent_status"]
+    db.close()
+    assert status == "unknown_model"
+    assert report.no_list_price_models == set()
+
+
+def test_ingest_report_merge_keeps_no_list_price_models() -> None:
+    from lazy_harness.monitoring.ingest import IngestReport
+
+    total = IngestReport()
+    total.merge(IngestReport(no_list_price_models={"a"}))
+    total.merge(IngestReport(no_list_price_models={"b"}))
+    assert total.no_list_price_models == {"a", "b"}
+
+
 def test_ingest_dedups_messages_shared_across_resumed_sessions(tmp_path: Path) -> None:
     """Resumed session JSONLs re-include prior messages. Each message.id must count once."""
     from lazy_harness.monitoring.db import MetricsDB
