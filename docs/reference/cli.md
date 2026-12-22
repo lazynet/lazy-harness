@@ -101,6 +101,8 @@ The report is a sequence of sections. Most are silent when they have nothing to 
 - **Hook events** — one row per deployed hook wired to an event this profile's agent does not carry at all. Distinct from a missing signal or a missing operation, both of which need the event delivered in the first place: here `hook_events()` has no key for it, so the hook never installs and never runs. The fix is the agent's own event vocabulary, never a `TranscriptReader` and never a tool-operation mapping. The section is omitted entirely when there is nothing to report.
 - **MCP servers** — one row per profile whose adapter produces the same fresh config plan with or without the detected MCP servers, naming every server that is therefore not placed. The footer explains that the adapter exposes no MCP document the harness may write and the binary owns its own file. This is reporting only, never a failed health check, and the section is omitted when every adapter places its servers or no server is detected.
 - **Profiles** — one line per configured profile with its agent and whether its directory exists. Always printed.
+- **Identity mix** — one `!` line naming the profiles that declare no `identity` while others do. Silent when all or none declare one; it never fails `lh doctor`.
+- **Home instruction shadows** — one `✗` line per `CLAUDE.md` in `$HOME` or `~/.claude/`, which stops Claude Code loading any repository's `AGENTS.md`, with the way to remove it. Any such line fails `lh doctor`.
 - **Shared roots** — one line per directory two or more profiles claim, naming the claimants and which of them is the default. Silent when nothing is shared, and it never fails `lh doctor`: an undeclared default is refused at launch, and this line exists so the refusal is visible before someone hits it.
 - **Profile credentials** — one line per non-default profile with no `<name>.env` of its own in the secrets directory, which therefore launches under whatever credentials the ambient environment carries ([ADR-045](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/045-credential-boundary.md)). The line names no environment variable and prints nothing out of the file — an enumeration of which variables count as credentials would report "clean" for whichever one it missed. Silent when every profile has its own file.
 - **Plugin registry** — one `✗` line per Claude Code plugin registry entry (`plugins/known_marketplaces.json`, `plugins/installed_plugins.json`) whose recorded path does not exist, which makes Claude Code skip that marketplace's plugins silently. When the same path exists inside the profile it says to run `lh deploy --profile <name>`, which repairs it; otherwise to reinstall the plugin. Any such line fails `lh doctor`.
@@ -377,7 +379,7 @@ Manages hooks (note the plural — distinct from `lh hook`).
 
 ```bash
 lh hooks list
-lh hooks run SessionStart
+lh hooks run session_start
 ```
 
 ## `lh init`
@@ -480,7 +482,7 @@ lh memory consolidate --memory-dir ~/repos/lazy/lazy-knowledge/memory/github.com
 
 ### `lh memory decay`
 
-Marks learnings `status: superseded` when they are still `active` and their `origin_session` is at least `--horizon-days` old ([ADR-040](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/040-memory-reconcile-and-decay.md)). Nothing in the harness logs when a learning is retrieved, so age since `origin_session` is the deterministic proxy for "unreferenced" — a learning nobody has reinforced by the time the horizon closes.
+Marks learnings `status: superseded` when they are still `active` and their `origin_session` is at least `--horizon-days` old ([ADR-040](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/040-memory-reconcile-and-decay.md)). Nothing in the harness logs when a learning is retrieved, so age since `origin_session` is the deterministic proxy for "unreferenced" — a learning still `active` when the horizon closes. A later restatement recorded under `## Also seen` does not reset that age.
 
 Dry-run by default: lists candidates with their age and title. `--apply` rewrites `status`, `deprecated_by`, `deprecated_on` and `deprecated_reason` in place — the four fields every learning already carries as `null` — and leaves everything else in the file byte-identical. The command never deletes a file, and a learning once marked is not reconsidered on a later run.
 
@@ -614,7 +616,7 @@ lh metrics ingest
 
 ### `lh metrics drain`
 
-Force-drains the outbox for every configured remote sink without re-running ingest. Useful after a backend outage to flush the backlog without paying the cost of re-scanning every JSONL. Honors the same per-row exponential backoff and 60-second lease as the opportunistic drain inside `ingest`.
+Force-drains the outbox for every configured remote sink without re-running ingest. Useful after a backend outage to flush the backlog without paying the cost of re-scanning every JSONL. Uses the same 60-second lease as the opportunistic drain inside `ingest`, and like it retries every pending row at once: a drain clears the per-row backoff before claiming.
 
 ```bash
 lh metrics drain

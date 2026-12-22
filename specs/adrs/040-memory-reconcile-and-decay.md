@@ -24,7 +24,7 @@ Add two `lh memory` subcommands, both following the shape `lh memory consolidate
 
 ### `lh memory decay`
 
-Marks a learning `status: superseded` when it is still `active` and its `origin_session` is at least `--horizon-days` old (default 90). Nothing in the harness logs when a learning is retrieved — QMD, Engram, and an agent's own recall are all read-only consumers that leave no trail on the file they read — so there is no citation graph to check a learning against. `origin_session` age is the deterministic, honest proxy for "unreferenced": a learning nobody has reinforced (no newer learning, no operator action) by the time the horizon closes is the candidate. This is a narrower claim than "unused" in the general sense; it is the claim the current store can actually support without new instrumentation.
+Marks a learning `status: superseded` when it is still `active` and its `origin_session` is at least `--horizon-days` old (default 90). Nothing in the harness logs when a learning is retrieved — QMD, Engram, and an agent's own recall are all read-only consumers that leave no trail on the file they read — so there is no citation graph to check a learning against. `origin_session` age is the deterministic, honest proxy for "unreferenced": a learning still `active` when the horizon closes is the candidate. This is a narrower claim than "unused" in the general sense; it is the claim the current store can actually support without new instrumentation.
 
 Dry-run by default: lists candidates with age and title. `--apply` rewrites `status`, `deprecated_by` (`lh memory decay`), `deprecated_on` (today), and `deprecated_reason` (`no reference within N days`) in place, using the same four frontmatter fields `compound_loop.py` already writes as `null`. Every other line — including the exact JSON-flow-style `tags` list — is left byte-identical. The file is never deleted, never moved, and never re-considered once its `status` leaves `active`, so running decay repeatedly is safe.
 
@@ -63,3 +63,12 @@ Two detections, reported separately, over one or every project's `decisions.json
 ## Implementation
 
 `src/lazy_harness/core/decay.py`, `src/lazy_harness/core/reconcile.py`, and the `lh memory decay` / `lh memory reconcile` commands in `src/lazy_harness/cli/memory_cmd.py`. Tests mirror both modules under `tests/unit/core/` and the CLI surface under `tests/unit/cli/test_memory_decay.py` and `tests/unit/cli/test_memory_reconcile.py`. See [`specs/designs/2026-09-10-harness-improvements-design.md`](../designs/2026-09-10-harness-improvements-design.md), Track 3.
+
+## Evolution — 2026-12-22: a restatement does not reset the clock
+
+Since #598 a later session that restates a learning appends a dated line under
+the note's `## Also seen`. `find_decay_candidates` does not read it: age comes
+from `origin_session` alone, so a note restated yesterday is still a candidate
+once its first session is past the horizon. The Decision used to say "nobody has
+reinforced (no newer learning, no operator action)", which the selection never
+checked. Whether it should is open in `specs/backlog.md`.

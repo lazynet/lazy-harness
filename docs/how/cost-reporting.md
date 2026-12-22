@@ -207,12 +207,12 @@ and `gpt-5.6-luna` from 2026-07-30, all open-ended except Sol 5.6. Missing, malf
 response dates fail closed instead of treating a point-in-time snapshot as
 permanent pricing.
 
-**Codex today**: the reader's `turn_context` line declares `gpt-5-codex`
-(measured 2026-09-17), which carries no `DEFAULT_PRICING` entry. The
+**An unpriced Codex model**: on 2026-09-17 the reader's `turn_context` line declared `gpt-5-codex`,
+which carries no `DEFAULT_PRICING` entry. Current models such as `gpt-6.2-sol` do. The
 authoritative source (developers.openai.com/api/docs/pricing, checked
 2026-09-17) lists only `gpt-5.3-codex` under "Specialized models" — a
 different, newer model id — so there is no rate to cite for `gpt-5-codex`
-itself yet. Concretely, today: a `codex` profile with `billing_model =
+itself. For such a model, a `codex` profile with `billing_model =
 "flat_rate"` renders `—`; the same profile under `billing_model =
 "per_token"` (an API-key login) renders `unknown_models: gpt-5-codex` on
 `lh metrics ingest` and `—` is never confused with "priced at zero."

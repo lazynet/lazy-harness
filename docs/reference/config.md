@@ -254,7 +254,7 @@ The default — no `[metrics]` block at all — keeps everything local: only the
 | Field              | Type            | Default            | Required | Description                                                                                                                                                                                                                                              |
 | ------------------ | --------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sinks`            | list of strings | `["sqlite_local"]` | no       | Active sinks, in order. Built-ins: `sqlite_local`, `http_remote`. Any sink other than `sqlite_local` **requires** a corresponding `[metrics.sink_options.<name>]` block, otherwise the parser raises `ConfigError`. Unknown sinks are also a hard error. |
-| `user_id`          | string          | `""`               | no       | Identity column stamped on every event. Empty falls back to `lazy_harness.core.identity.resolve_identity()` (env var → git config → hostname).                                                                                                            |
+| `user_id`          | string          | `""`               | no       | Identity column stamped on every event. Empty falls back to `lazy_harness.core.identity.resolve_identity()` (`gh` login → local part of the git email → `$USER@<host>`).                                                                                                            |
 | `tenant_id`        | string          | `"local"`          | no       | Identity column stamped on every event.                                                                                                                                                                                                                  |
 | `pending_ttl_days` | integer / null  | `null`             | no       | Outbox rows older than this are pruned. `null` keeps them forever (retried indefinitely under exponential backoff).                                                                                                                                       |
 
@@ -586,6 +586,18 @@ Nothing routes to a local model until you say so. A role that names a backend wh
 There is **no automatic fallback between backends**. If the backend serving a role is down, the call fails and says so. Falling through to a billed model would turn a cost optimisation into a silent cost surprise, and would hide the fact that the local backend is broken.
 
 `lh doctor` reports every role: which backend serves it, whether the endpoint answers, and — for a backend using `api_key_env` — whether the named variable resolves, never what it resolves to.
+
+## `[secrets]`
+
+| Field | Type          | Default | Required | Description |
+| ----- | ------------- | ------- | -------- | ----------- |
+| `dir` | string (path) | `""`    | no       | Directory of the per-profile `<name>.env` files. Empty means `<lh config dir>/secrets`. It does not move `metrics.env`, which is always read from `<lh config dir>/secrets/`. |
+
+## `[loops]`
+
+| Field                | Type | Default | Required | Description |
+| -------------------- | ---- | ------- | -------- | ----------- |
+| `inject_goal_prompt` | bool | `false` | no       | Lets `user-prompt-goal` inject its goal reminder, and turns on `stop-verify-guard`. Off, the first only records and the second does nothing. |
 
 ## `[lazynorth]`
 

@@ -193,3 +193,9 @@ measured at 0 occurrences in 15 rollouts, and `None` is the answer either way.
 
 `specs/designs/codex-evidence.md` §5.2 and §5.3 now record `turn_context` as
 read, for one field, marked `[log], 0.154.0`.
+
+## Evolution — 2026-12-22: a second `turn_context` field
+
+Since #616 the Codex reader also takes `effort` from `turn_context`
+([ADR-074](074-metric-event-v5-reasoning-effort.md)). The one-stream rule still
+holds: no other stream the reader uses carries it.

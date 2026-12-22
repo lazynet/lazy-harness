@@ -216,7 +216,7 @@ over 100K, one is over only once its cache writes are counted.
   carry more than one entry in `usage.iterations` (a `fallback_message` served
   by a second model). The reader prices only the top-level `usage` under
   `message.model`. The compound-loop distiller's default model is still the
-  dated `claude-haiku-4-5-20251001` (`llm/claude.py:21`, `core/config.py:263`).
+  dated `claude-haiku-4-5-20251001` (`llm/claude.py`, `core/config.py`).
   That choice is separate and is left as it is.
 
 ## Evolution

@@ -116,6 +116,10 @@ Codex compresses old rollouts to `rollout-*.jsonl.zst` and deletes the original,
 so D3's glob now covers both; a session present in both is yielded once, as the
 plain file. The mtime rule stands (`codex-evidence.md` §5.6).
 
+D2's "nothing consumes `TOOL_CALLS`" is dated too: `knowledge/graph_assist_report.py`
+reads it since #469. No builtin hook declares it, so the missing command still
+costs no hook.
+
 Rollouts from later versions have now been observed. Two things were measured on
 0.179.0: where `turn_context` carries `effort` (ADR-074) and the compressed form.
 The kind inventory in §5.2 was not re-measured, and there is still no version

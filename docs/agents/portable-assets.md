@@ -141,13 +141,15 @@ lh repo instructions                 # the current repository
 lh repo instructions ../a ../b ../c  # any number of repositories, one verdict each
 ```
 
-Three findings, each naming the file to change:
+Five findings, each naming the file to change:
 
 | Code | Meaning |
 |---|---|
 | `missing-agents-md` | No root `AGENTS.md`, so repository rules are not portable |
 | `claude-md-shadows-agents` | A `CLAUDE.md` inside the tree blocks parent-chain `AGENTS.md` discovery |
 | `ancestor-claude-md-shadows-agents` | A `CLAUDE.md` or `.claude/CLAUDE.md` in a directory *above* the repository — measured on Claude Code 2.1.280, it stops the repository's `AGENTS.md` loading at all |
+| `claude-local-md-shadows-agents` | A `CLAUDE.local.md` inside the tree with no `@AGENTS.md` import |
+| `ancestor-claude-local-md-shadows-agents` | The same file in a directory above the repository |
 
 Nested checkouts (a `.git` entry below the root, such as Claude Code's `.claude/worktrees/*`) are skipped: their files belong to another branch. Below the root, a `CLAUDE.md` under a path git ignores (`.gitignore`, `.git/info/exclude`, the global excludes file; asked through `git check-ignore`) is not reported: ignored subtrees are scratch or upstream copies no session is started in. This is a heuristic, since Claude Code loads a `CLAUDE.md` regardless of `.gitignore`; the root `CLAUDE.md` is always reported, ignored or not. Outside a git checkout every `CLAUDE.md` is reported. `lh doctor` runs the ancestor check on `$HOME`, the one ancestor every repository shares.
 

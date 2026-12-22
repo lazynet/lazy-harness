@@ -32,8 +32,8 @@ Codex requires a deployed `hooks.json` to be trusted before it will run the
 hooks in it. `lh deploy` prints the re-trust instruction whenever a declaration
 changes, and `lh doctor` reports the state per Codex profile.
 
-It reports **two** states where Codex's own config records three —
-`untrusted`, `unknown`, and orphaned entries — and never reports `trusted`.
+It reports `untrusted`, `unknown`, `trust stale` and orphaned entries, plus any
+event in `hooks.json` that this Codex does not deliver, and never reports `trusted`.
 The reason is worth stating plainly: telling trusted from modified would mean
 recomputing Codex's own hash, which means reimplementing its TOML normalisation
 and going silently wrong the first time that normalisation changes upstream.
