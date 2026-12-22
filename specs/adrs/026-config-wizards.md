@@ -35,7 +35,7 @@ ADR-018 is flipped from `accepted-deferred` to `accepted` in the same PR.
 - ADR-018 flips to `accepted`. The doctor + wizards combination is the full implementation of the discoverability decision. Future extension points add a doctor row plus a wizard subcommand and they are done.
 - `--show` and `--reset` remain out of scope until a concrete need surfaces. The wizard is enough for the current opt-in flow; inspection is covered by reading the file or running `lh doctor`.
 
-## Evolution — 2026-12-22: a third subcommand
+## Evolution — noted 2026-12-22: a third subcommand
 
-`lh config migrate-knowledge` moves an old `[knowledge].path` config to the
+`lh config migrate-knowledge`, added 2026-08-10, moves an old `[knowledge].path` config to the
 `root` shape. It is a migration, not a wizard, and takes no `--init`.

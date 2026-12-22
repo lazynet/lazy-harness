@@ -74,9 +74,9 @@ engine = "qmd"         # Placeholder for future alternatives
 - Backup is trivial: `rsync -a <knowledge.path>` captures everything. Restore is `rsync` in the other direction. No database dump, no schema migration.
 - The cost of optionality is one extra config field (`[knowledge.search].engine`) and one `is_qmd_available` check at each QMD call site. Cheap insurance.
 
-## Evolution — 2026-12-22: `root` replaced `path`, and the layout left the config
+## Evolution — noted 2026-12-22: `root` replaced `path`, and the layout left the config
 
-`[knowledge].path` became `[knowledge].root`, which points at the store
+On 2026-08-10 `[knowledge].path` became `[knowledge].root`, which points at the store
 repository. `[knowledge.sessions].subdir` and `[knowledge.learnings].subdir` were
 removed: the `knowledge.toml` marker at the store root names the subdirectories.
 The loader rejects all three old keys with a `ConfigError` that names

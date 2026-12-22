@@ -20,6 +20,8 @@ Issues y mejoras pendientes. Este archivo es **interno** (no se publica al sitio
 
 Última revisión: 2026-10-11 — `/coherence-audit` antes de cortar 0.89.4, sobre `main` @ `5115880`, con foco en el delta desde 0.89.3. Piece B: los veintidós hallazgos de 0.89.3 resueltos y dos nuevos (0 high, 0 medium, 2 low), cerrados en la branch `fix/audit-0894-lows`. El item de ADR-060 Wave 1 en `docs/roadmap.md` sigue abierto: su ventana cierra cerca del 2026-10-20.
 
+Última revisión: 2026-12-22 — pasada sobre los 59 desajustes abiertos en `coherence-drift.jsonl`, re-verificados contra `main` @ `672c72a`: 11 ya los había corregido #618, 48 se corrigieron en la branch `docs/drift-sweep`.
+
 
 ## Orden de ataque (2026-09-25)
 
@@ -62,6 +64,9 @@ criterion de adapters abrió el 2026-11-11 con veredicto por encima del umbral: 
 ## Done
 
 - [x] **Un handoff de Codex cuyo rollout ya se comprimió se reconoce como propio (2026-12-22)** — `context_inject._author_session_jsonl` buscaba el `source_jsonl` sólo como quedó escrito, así que al pasar Codex el rollout a `.jsonl.zst` el handoff salía marcado como viejo. Ahora prueba primero el path declarado y después el mismo con `.zst`, que conserva el mtime.
+||||||| parent of 5dd5f60 (docs: date the evolution notes and close two finished backlog entries)
+- [x] **`lh status memory` ya no lista subdirectorios del store como proyectos** — filas como `insights` y `2026-08`; lo cerró #607 (`core/memory_store.py:store_memory_dirs`).
+- [x] **El opt-in del PRJ quedó sin objeto** — ADR-072 sacó el snapshot que escribía el worker, así que no hay marker que agregar.
 - [x] **El ingest lee los rollouts que Codex comprime a `.jsonl.zst` (2026-12-22)** — 1.216 rollouts quedaban fuera y 68 sesiones seguían `unknown_model` después de sumar sus tarifas. `agents/transcript_files.py` abre las dos formas y le saca el nombre a la sesión para los lectores que reciben rollouts de Codex, con `backports.zstd` hasta Python 3.13 y la stdlib desde 3.14. Medido sobre una copia de la base: las 68 toman precio y `effort`, los tokens suman igual y no aparece ninguna fila nueva; los 30 comprimidos sin fila no registran uso (`codex-evidence.md` §5.6). Cada ingest relee todo: pasó de 34 a 68 s de reloj (20 a 32 s de CPU) en ese host.
 
 - [x] **Inferencia con Claude: un solo argv de aislamiento para `claude -p`, y el gasto en `metrics.db` (2026-11-01)** — la entrada que dejó F7 (ADR-039) se cierra en tres PRs. **Métricas:** #577 (`ClaudeBackend` corre `--output-format json`, `run_inference` graba una fila por modelo vía `llm/usage.py:record_usage`, `workload = "inference:<role>"`) y #579 (`lh exec --role R --workload X` graba `inference:R:X` y el envelope llena los tokens). **Un argv:** la parte compartida del aislamiento (`-p`, `--output-format json`, `--setting-sources ""`) vive en `core/claude_headless.py` (`HEADLESS_PRINT_FLAG`, `HEADLESS_ISOLATION_FLAGS`) y la derivan `ClaudeBackend` y `ClaudeCodeAdapter.headless_argv`; cada una conserva su diferencia deliberada (evaluador: `--no-session-persistence`, sin tools; exec: transcript, guards re-inyectados, flags de tools). El módulo vive en `core/` porque ni `llm/` ni `agents/` se importan entre sí. El argv final de los dos caminos es byte-idéntico al previo, probado contra literales capturados de `main` antes del refactor (`tests/unit/test_headless_isolation_argv.py`). PR #580.
@@ -876,7 +881,8 @@ en `engram doctor` empieza a tapar hallazgos reales. Prioridad BAJA.
 **Por qué:** desde #598 una sesión que repite un aprendizaje agrega una línea fechada
 en `## Also seen` de la nota, pero `core/decay.py:find_decay_candidates` mide la edad
 sólo por `origin_session`: una nota reafirmada ayer es candidata igual (ADR-040,
-Evolution 2026-12-22). El job semanal del CT corre con `--apply`. **Acción:** decidir si
+Evolution 2026-12-22). El job semanal del CT no usa este comando: `lazy-vault` tiene su
+propio decay. **Acción:** decidir si
 la edad sale de la última línea de `## Also seen`; si sí, con TDD. Prioridad BAJA.
 
 ### `memory/engram.py:run_engram()` no tiene callers

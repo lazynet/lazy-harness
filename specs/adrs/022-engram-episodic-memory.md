@@ -134,7 +134,7 @@ Concretely:
   protocol replaces "save proactively after any decision" with selective,
   search-then-update memory writes.
 
-## Evolution — 2026-12-22: the deferred surfaces shipped
+## Evolution — noted 2026-12-22: the deferred surfaces shipped
 
 `lh doctor` reports Engram through its Features section
 ([ADR-025](025-doctor-features-section.md)), and the wizard step is

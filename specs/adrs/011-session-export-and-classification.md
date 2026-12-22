@@ -80,7 +80,7 @@ writes to a fixed `.name.tmp`. The two functions share a name and a purpose, not
 implementation. Tracked in `specs/backlog.md` §Open (five `_atomic_write`
 copies, Prioridad BAJA).
 
-## Evolution — 2026-12-22: the frontmatter follows the agent
+## Evolution — noted 2026-12-22: the frontmatter follows the agent
 
 The block in step 6 is what a Claude Code session still produces, minus four
 keys added since: `project_key`, `project_root`, `source_profile` and
