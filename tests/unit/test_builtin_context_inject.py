@@ -1667,6 +1667,45 @@ def test_handoff_from_another_agent_is_fresh_when_its_own_jsonl_is_unchanged(
     assert "carry on" in result
 
 
+def test_handoff_from_another_agent_is_fresh_after_its_rollout_is_compressed(
+    tmp_path: Path,
+) -> None:
+    from tests.zstd_files import compress_in_place
+
+    rollout = _jsonl(tmp_path / "codex" / "sessions" / f"{_CODEX_SID}.jsonl", 10_000.0)
+    sessions = tmp_path / "claude" / "projects" / "-repos-api"
+    _jsonl(sessions / "abcd1234-older.jsonl", 9_000.0)
+    memory = tmp_path / "store" / "memory"
+    _write_handoff_meta(
+        memory, session_id=_CODEX_SID, source_mtime="10000", source_jsonl=str(rollout)
+    )
+    compress_in_place(rollout)
+
+    result = handoff_context(memory, sessions_dir=sessions)
+
+    assert "may be stale" not in result
+    assert "carry on" in result
+
+
+def test_handoff_staleness_reads_the_plain_rollout_when_both_forms_exist(
+    tmp_path: Path,
+) -> None:
+    """A resumed session writes the plain file again; the old `.zst` must not hide it."""
+    from tests.zstd_files import compress_in_place
+
+    rollout = _jsonl(tmp_path / "codex" / "sessions" / f"{_CODEX_SID}.jsonl", 10_000.0)
+    compress_in_place(rollout)
+    _jsonl(rollout, 20_000.0)
+    memory = tmp_path / "store" / "memory"
+    _write_handoff_meta(
+        memory, session_id=_CODEX_SID, source_mtime="10000", source_jsonl=str(rollout)
+    )
+
+    result = handoff_context(memory, sessions_dir=tmp_path / "claude" / "projects" / "-x")
+
+    assert f"Session {_CODEX_SID} grew" in result
+
+
 def test_handoff_from_another_agent_is_stale_when_its_own_jsonl_grew(tmp_path: Path) -> None:
     rollout = _jsonl(tmp_path / "codex" / "sessions" / f"{_CODEX_SID}.jsonl", 20_000.0)
     memory = tmp_path / "store" / "memory"
