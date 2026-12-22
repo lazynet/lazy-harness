@@ -405,7 +405,7 @@ wheels = [
 
 [[package]]
 name = "lazy-harness"
-version = "0.99.1"
+version = "0.100.0"
 source = { editable = "." }
 dependencies = [
     { name = "backports-zstd", marker = "python_full_version < '3.14'" },
