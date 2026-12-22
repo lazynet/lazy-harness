@@ -121,3 +121,18 @@ def test_decay_reports_when_no_knowledge_store_is_configured(tmp_path: Path, mon
 
     assert result.exit_code != 0
     assert "no knowledge store" in result.output.lower()
+
+
+def test_decay_lists_the_restatement_date_its_age_counts_from(tmp_path: Path) -> None:
+    learnings = tmp_path / "learnings"
+    target = learnings / "2026-03" / "old.md"
+    _write_learning(target, origin_session=OLD_SESSION)
+    seen = (TODAY - timedelta(days=150)).isoformat()
+    target.write_text(
+        target.read_text() + f"\n## Also seen\n\n- Old thing again ({seen}, codex, some-host)\n"
+    )
+
+    result = CliRunner().invoke(memory, ["decay", "--learnings-dir", str(learnings)])
+
+    assert result.exit_code == 0, result.output
+    assert f"origin_session {OLD_SESSION}, last seen {seen}, 150d" in result.output

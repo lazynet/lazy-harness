@@ -4,10 +4,9 @@ The five-stage pipeline names Decay as "letting unused, unreinforced, or
 expired memories fade". Nothing in the harness today logs when a learning is
 retrieved — QMD, Engram and the agent's own recall are all read-only
 consumers that leave no trail on the file they read — so there is no
-citation graph to check a learning against. `origin_session` age is the
-honest, deterministic proxy: a learning that has not been reinforced (no
-newer learning supersedes it, no operator has touched it) by the time the
-horizon closes is the candidate.
+citation graph to check a learning against. Time since it was last stated is
+the honest, deterministic proxy: `origin_session`, or the newest restatement
+the compound loop folded under `## Also seen`, whichever is later.
 
 This module never deletes a file. It rewrites four frontmatter lines in
 place — `status`, `deprecated_by`, `deprecated_on`, `deprecated_reason` —
@@ -19,11 +18,18 @@ JSON-flow-style `tags` list, is left byte-identical.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 _DECAY_ACTOR = "lh memory decay"
+
+ALSO_SEEN_HEADING = "## Also seen"
+
+# `- <title> (<date>, <agent>, <host>)`, anchored at the end because a title may
+# itself carry a parenthesised date.
+_RESTATEMENT = re.compile(r"^- .*\((\d{4}-\d{2}-\d{2}), [^(),]+, [^(),]+\)$")
 
 
 @dataclass(frozen=True)
@@ -31,6 +37,7 @@ class DecayCandidate:
     path: Path
     title: str
     origin_session: str
+    last_seen: str
     age_days: int
 
 
@@ -57,7 +64,34 @@ def _fm_value(lines: list[str], key: str) -> str | None:
     return None
 
 
-def _parse_learning(path: Path) -> dict[str, str] | None:
+def _restatement_dates(text: str) -> list[date]:
+    """Dates of the bullets under `## Also seen`; a bullet without a real date is ignored."""
+    lines = text.splitlines()
+    if ALSO_SEEN_HEADING not in lines:
+        return []
+    dates: list[date] = []
+    for line in lines[lines.index(ALSO_SEEN_HEADING) + 1 :]:
+        if line.startswith("## "):
+            break
+        match = _RESTATEMENT.match(line)
+        if match is None:
+            continue
+        try:
+            dates.append(date.fromisoformat(match.group(1)))
+        except ValueError:
+            continue
+    return dates
+
+
+@dataclass(frozen=True)
+class _Learning:
+    title: str
+    status: str
+    origin_session: str
+    restated: list[date]
+
+
+def _parse_learning(path: Path) -> _Learning | None:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
@@ -65,16 +99,18 @@ def _parse_learning(path: Path) -> dict[str, str] | None:
     lines = _frontmatter_lines(text)
     if lines is None:
         return None
-    title = _fm_value(lines, "title") or ""
-    status = _fm_value(lines, "status") or ""
-    origin_session = _fm_value(lines, "origin_session") or ""
-    return {"title": title, "status": status, "origin_session": origin_session}
+    return _Learning(
+        title=_fm_value(lines, "title") or "",
+        status=_fm_value(lines, "status") or "",
+        origin_session=_fm_value(lines, "origin_session") or "",
+        restated=_restatement_dates(text),
+    )
 
 
 def find_decay_candidates(
     learnings_dir: Path, *, horizon_days: int, today: date
 ) -> list[DecayCandidate]:
-    """Active learnings whose `origin_session` is at least `horizon_days` old.
+    """Active learnings last stated at least `horizon_days` ago.
 
     Sorted by path for deterministic output. A learning already marked
     anything other than `active` is not re-considered — decay is safe to run
@@ -87,23 +123,25 @@ def find_decay_candidates(
     candidates: list[DecayCandidate] = []
     for path in sorted(learnings_dir.rglob("*.md")):
         data = _parse_learning(path)
-        if data is None or data["status"] != "active":
+        if data is None or data.status != "active":
             continue
-        origin_session = data["origin_session"]
+        origin_session = data.origin_session
         if len(origin_session) < len("YYYY-MM-DD"):
             continue
         try:
             origin_date = date.fromisoformat(origin_session[:10])
         except ValueError:
             continue
-        age_days = (today - origin_date).days
+        last_seen = max([origin_date, *data.restated])
+        age_days = (today - last_seen).days
         if age_days < horizon_days:
             continue
         candidates.append(
             DecayCandidate(
                 path=path,
-                title=data["title"],
+                title=data.title,
                 origin_session=origin_session[:10],
+                last_seen=last_seen.isoformat(),
                 age_days=age_days,
             )
         )

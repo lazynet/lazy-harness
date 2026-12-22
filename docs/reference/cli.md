@@ -482,7 +482,7 @@ lh memory consolidate --memory-dir ~/repos/lazy/lazy-knowledge/memory/github.com
 
 ### `lh memory decay`
 
-Marks learnings `status: superseded` when they are still `active` and their `origin_session` is at least `--horizon-days` old ([ADR-040](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/040-memory-reconcile-and-decay.md)). Nothing in the harness logs when a learning is retrieved, so age since `origin_session` is the deterministic proxy for "unreferenced" — a learning still `active` when the horizon closes. A later restatement recorded under `## Also seen` does not reset that age.
+Marks learnings `status: superseded` when they are still `active` and were last stated at least `--horizon-days` ago ([ADR-040](https://github.com/lazynet/lazy-harness/blob/main/specs/adrs/040-memory-reconcile-and-decay.md)). Nothing in the harness logs when a learning is retrieved, so age is the deterministic proxy for "unreferenced". It counts from `origin_session`, or from the newest dated line under `## Also seen` when that is later: a session that restates a learning resets its age. A line without a valid date is ignored.
 
 Dry-run by default: lists candidates with their age and title. `--apply` rewrites `status`, `deprecated_by`, `deprecated_on` and `deprecated_reason` in place — the four fields every learning already carries as `null` — and leaves everything else in the file byte-identical. The command never deletes a file, and a learning once marked is not reconsidered on a later run.
 

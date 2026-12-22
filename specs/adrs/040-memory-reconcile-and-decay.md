@@ -71,3 +71,12 @@ the note's `## Also seen`. `find_decay_candidates` does not read it: age comes
 from `origin_session` alone, so a note restated yesterday is still a candidate
 once its first session is past the horizon. That narrows the
 Decision's "nobody has reinforced": a restatement does not count. Whether it should is open in `specs/backlog.md`.
+
+## Evolution — 2026-12-22: a restatement resets the clock
+
+Supersedes the entry above. A session that distils the same learning again is
+the reinforcement the Decision looks for, so `find_decay_candidates` now counts
+age from the later of `origin_session` and the newest dated line under
+`## Also seen`. A line without a valid date is ignored, and a note with no such
+section behaves as before. The heading is one constant,
+`core/decay.py:ALSO_SEEN_HEADING`, which the compound loop writes with.
