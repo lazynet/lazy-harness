@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.100.0](https://github.com/lazynet/lazy-harness/compare/v0.99.1...v0.100.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* drop the selftest --fix flag that never repaired anything ([#624](https://github.com/lazynet/lazy-harness/issues/624))
+
+### Bug Fixes
+
+* count a restated learning's age from its last restatement ([#623](https://github.com/lazynet/lazy-harness/issues/623)) ([a350270](https://github.com/lazynet/lazy-harness/commit/a350270093f38cb070a2dbd3822e863fb334fcc6))
+* drop the selftest --fix flag that never repaired anything ([#624](https://github.com/lazynet/lazy-harness/issues/624)) ([50ca99c](https://github.com/lazynet/lazy-harness/commit/50ca99c102caa5c5c504aee1a48d692703c4945c))
+
+
+### Documentation
+
+* use neutral profile names in the examples ([#625](https://github.com/lazynet/lazy-harness/issues/625)) ([42f1237](https://github.com/lazynet/lazy-harness/commit/42f12379ba7db996715188ee29a995c72d0145c1))
+
 ## [0.99.1](https://github.com/lazynet/lazy-harness/compare/v0.99.0...v0.99.1) (2026-12-22)
 
 
