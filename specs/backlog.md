@@ -20,7 +20,7 @@ Issues y mejoras pendientes. Este archivo es **interno** (no se publica al sitio
 
 Última revisión: 2026-10-11 — `/coherence-audit` antes de cortar 0.89.4, sobre `main` @ `5115880`, con foco en el delta desde 0.89.3. Piece B: los veintidós hallazgos de 0.89.3 resueltos y dos nuevos (0 high, 0 medium, 2 low), cerrados en la branch `fix/audit-0894-lows`. El item de ADR-060 Wave 1 en `docs/roadmap.md` sigue abierto: su ventana cierra cerca del 2026-10-20.
 
-Última revisión: 2026-12-22 — pasada sobre los 59 desajustes abiertos en `coherence-drift.jsonl`, re-verificados contra `main` @ `672c72a`: 11 ya los había corregido #618, 48 se corrigieron en la branch `docs/drift-sweep`.
+Última revisión: 2026-12-22 — pasada sobre los 59 desajustes abiertos en `coherence-drift.jsonl`, re-verificados contra `main` @ `672c72a`: 11 ya los había corregido #618 y el resto se corrigió en #621, junto con lo que encontró el `/coherence-audit` de 0.99.1. Queda abierto en el ledger el uso de nombres de profiles propios en los ejemplos de `docs/`.
 
 
 ## Orden de ataque (2026-09-25)
@@ -883,6 +883,11 @@ sólo por `origin_session`: una nota reafirmada ayer es candidata igual (ADR-040
 Evolution 2026-12-22). El job semanal del CT no usa este comando: `lazy-vault` tiene su
 propio decay. **Acción:** decidir si
 la edad sale de la última línea de `## Also seen`; si sí, con TDD. Prioridad BAJA.
+
+### `lh selftest --fix` no hace nada
+
+**Por qué:** `cli/selftest_cmd.py` declara el flag y nunca lee el parámetro; el `--help`
+promete reparar. **Acción:** sacarlo o implementarlo, con TDD. Prioridad BAJA.
 
 ### `memory/engram.py:run_engram()` no tiene callers
 

@@ -208,7 +208,8 @@ response dates fail closed instead of treating a point-in-time snapshot as
 permanent pricing.
 
 **An unpriced Codex model**: on 2026-09-17 the reader's `turn_context` line declared `gpt-5-codex`,
-which carries no `DEFAULT_PRICING` entry. Current models such as `gpt-6.2-sol` do. The
+which has no price anywhere. (Current OpenAI models have an API-equivalent rate, but no billed
+`DEFAULT_PRICING` rate either: a `per_token` profile needs a `[monitoring.pricing]` override.) The
 authoritative source (developers.openai.com/api/docs/pricing, checked
 2026-09-17) lists only `gpt-5.3-codex` under "Specialized models" — a
 different, newer model id — so there is no rate to cite for `gpt-5-codex`

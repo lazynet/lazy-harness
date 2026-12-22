@@ -24,10 +24,9 @@ This installs the `lh` binary into `~/.local/bin/lh` (or wherever your `uv` pref
 
 ```bash
 lh --version
-lh doctor
 ```
 
-`lh doctor` checks your system prerequisites. Expected output: all green.
+Run `lh doctor` once you have a config, after one of the two paths below. Before that it stops at `Config file not found` and exits 1.
 
 ## Choose your path
 

@@ -220,8 +220,8 @@ Parallel in structure to `migrate/`: a tiny runner plus a directory of independe
 
 ```
 selftest/
-├── runner.py            — iterates checks, catches exceptions → synthetic FAIL
-├── result.py            — CheckResult (PASS|WARN|FAIL), SelftestReport
+├── runner.py            — iterates checks, catches exceptions → synthetic FAILED
+├── result.py            — CheckResult (PASSED|WARNING|FAILED), SelftestReport
 └── checks/
     ├── cli_check.py
     ├── config_check.py

@@ -20,7 +20,7 @@ Claude Code's `haiku` alias resolves to `claude-haiku-5-5` today. Probed on
 2026-10-07 with Claude Code 2.1.293, `claude -p --model <alias> --output-format
 json` reports `modelUsage` keys `claude-haiku-5-5`, `claude-sonnet-5-5` and
 `claude-opus-5-5` for `haiku`, `sonnet` and `opus`. The `fast` tier
-(`agents/claude_code.py:54`), Agent subagents and orchestrated panes run on
+(`agents/claude_code.py`), Agent subagents and orchestrated panes run on
 `haiku`, so those runs all use Haiku 5.5. `DEFAULT_PRICING` has no row for it.
 `price_api_response("claude-haiku-5-5", ...)` returns `unknown_model`
 (run on 2026-10-07), and `calculate_cost` returns `0.0`.
@@ -58,13 +58,13 @@ exist:
 
 | Path | Granularity it prices at today | Evidence |
 | --- | --- | --- |
-| `ClaudeCodeAdapter.read` | yields one `TOKEN_USAGE` event per assistant message, with that message's `usage` | `agents/claude_code.py:1037-1056`; `context_class` is never set for Claude (`agents/base.py:470`, the only other hit is the ingest read) |
-| Ingest, API-equivalent | **per response**: `price_api_response` is called inside the event loop | `monitoring/ingest.py:244` |
-| Ingest, billed cost | **per session**: `cost_for_billing_model` runs over the `(session, model)` sum after the loop | `monitoring/ingest.py:280`, aggregation at `:213-229` |
-| `lh exec` cost | **per session**: `session_cost_from_disk` sums per model, then calls `calculate_cost` | `monitoring/collector.py:259`, called from `cli/exec_cmd.py:163` |
-| `parse_session` | per session; tests are its only caller | `monitoring/collector.py:141`; `grep` finds no caller in `src/` |
-| Sinks | do not price; they ship the `MetricEvent` ingest built | `monitoring/ingest.py:339-381`; `sinks/sqlite_local.py:30` writes it as-is |
-| `statusline` | does not price; reads Claude Code's own `cost.total_cost_usd` | `monitoring/statusline.py:116` |
+| `ClaudeCodeAdapter.read` | yields one `TOKEN_USAGE` event per assistant message, with that message's `usage` | `agents/claude_code.py`; `context_class` is never set for Claude (`agents/base.py`, the only other hit is the ingest read) |
+| Ingest, API-equivalent | **per response**: `price_api_response` is called inside the event loop | `monitoring/ingest.py` |
+| Ingest, billed cost | **per session**: `cost_for_billing_model` runs over the `(session, model)` sum after the loop | `monitoring/ingest.py`, after the aggregation loop |
+| `lh exec` cost | **per session**: `session_cost_from_disk` sums per model, then calls `calculate_cost` | `monitoring/collector.py`, called from `cli/exec_cmd.py` |
+| `parse_session` | per session; tests are its only caller | `monitoring/collector.py`; `grep` finds no caller in `src/` |
+| Sinks | do not price; they ship the `MetricEvent` ingest built | `monitoring/ingest.py`; `sinks/sqlite_local.py` writes it as-is |
+| `statusline` | does not price; reads Claude Code's own `cost.total_cost_usd` | `monitoring/statusline.py` |
 
 Only one pricing path keeps per-request tokens. Every path reads them, though:
 each reader walks one assistant message at a time before summing.
@@ -180,7 +180,7 @@ over 100K, one is over only once its cache writes are counted.
   `get_ingest_mtime` and `set_ingest_mtime` have no caller outside
   `monitoring/db.py` and its tests. `upsert_stats` overwrites cost columns
   when the incoming `event_schema_version` is the same or newer
-  (`monitoring/db.py:456-497`). Verified by running it on 2026-10-07: on a
+  (`monitoring/db.py`). Verified by running it on 2026-10-07: on a
   copy of the live `metrics.db`, `ingest_all` with `claude-sonnet-5-5`
   `cache_read` patched to `0.1` moved that model's summed
   `api_equivalent_cost` from 182.50 over 328 rows to 141.07 over 339 rows (the
@@ -189,7 +189,7 @@ over 100K, one is over only once its cache writes are counted.
   still be repriced. A row whose transcript has been pruned keeps its old
   value. Ingest must run after the deploy, before about 2026-10-28.
 - **The remote sink receives the corrected events.** `outbox_enqueue` sets a
-  row back to `pending` when its payload changed (`monitoring/db.py:958-964`).
+  row back to `pending` when its payload changed (`monitoring/db.py`).
   The repriced `api_equivalent_cost` therefore ships again under the same
   event id.
 - **The impact is on the API-equivalent column, not billed cost.** Both local
@@ -200,7 +200,7 @@ over 100K, one is over only once its cache writes are counted.
   0.10 USD per million cache-read tokens, 43.5 USD over the 434.6M reads
   stored.
 - **`unknown_models` would not have caught this.** It fires only for a
-  `per_token` row with no rate (`monitoring/ingest.py:298`), so a `flat_rate`
+  `per_token` row with no rate (`monitoring/ingest.py`), so a `flat_rate`
   profile never reports a missing model there. On the live config,
   `ingest_all` returned an empty `unknown_models` while the Haiku 5.5 row was
   `unknown_model`. The completeness test in decision 7 is the guard that

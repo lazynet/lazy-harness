@@ -76,7 +76,7 @@ Steps, in order:
    cwd=/Users/x/repo
    session_jsonl=/Users/x/.claude/projects/.../<id>.jsonl
    session_id=<full-id>
-   memory_dir=/Users/x/repos/lazy/lazy-knowledge/memory/github.com/lazynet/lazy-harness
+   memory_dir=/Users/x/knowledge-store/memory/github.com/me/my-repo
    timestamp=2026-04-13T18:32:45-03:00
    ```
    `session_jsonl` points at the checkout the session actually ran in; `memory_dir` is resolved by `core/memory_store.py` against the project's **identity** — its normalised git remote — not against the path of the checkout. Distilled memory outlives any one branch and any one machine, so a session run inside `repo/.worktrees/feat` appends to the same `decisions.jsonl` as one run from the main checkout, and so does the same repository cloned elsewhere. See [where memory lives](../why/memory-model.md#where-memory-lives).

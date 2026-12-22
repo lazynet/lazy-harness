@@ -264,7 +264,7 @@ If an ingest drain raises an exception or reports failed deliveries, the command
 | HTTP non-2xx | Mark `failed` with `error="HTTP <code>"`. Row stays pending; `attempts` increments; next-retry timestamp set with exponential backoff. |
 | Network error / timeout | Same as non-2xx, with `error=<exception class>`. |
 
-Backoff per row: first failure waits 1 s, then doubles, capped at 300 s. Every drain clears the pending retry timestamps before it claims rows, though, so in practice an event stuck on a broken backend is retried on each drain, however recent its last failure — up to whatever `[metrics].pending_ttl_days` you set, after which expired rows are pruned.
+Backoff per row: first failure waits 1 s, then doubles, capped at 300 s. Every drain clears the pending retry timestamps before it claims rows, though, so in practice an event stuck on a broken backend is retried as soon as a drain's batch reaches it, however recent its last failure — up to whatever `[metrics].pending_ttl_days` you set, after which expired rows are pruned.
 
 End-to-end idempotency comes from the `event_id` field on every `MetricEvent`. The receiving backend is expected to upsert by it. Re-sending after a crash mid-POST is therefore safe.
 

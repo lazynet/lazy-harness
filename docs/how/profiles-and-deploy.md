@@ -335,7 +335,7 @@ lh profile list              # table: name, config_dir, roots, default?, exists?
 lh selftest                  # runs every check: config, profiles, hooks, scheduler, knowledge…
 ```
 
-`lh profile list` reads the config and walks each profile's `config_dir` to confirm the target exists. `profile_check` inside selftest goes further: it verifies every symlink inside each target dir resolves to a real file, and flags stale links left over from source moves.
+`lh profile list` reads the config and walks each profile's `config_dir` to confirm the target exists. `profile_check` inside selftest goes further: it verifies that each profile's directory holds the system docs its agent loads and, for Claude Code, a `settings.json` that is valid JSON with a hook shape the agent accepts. It does not check symlinks.
 
 ## Common operations
 
