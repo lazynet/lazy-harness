@@ -64,7 +64,6 @@ criterion de adapters abrió el 2026-11-11 con veredicto por encima del umbral: 
 ## Done
 
 - [x] **Un handoff de Codex cuyo rollout ya se comprimió se reconoce como propio (2026-12-22)** — `context_inject._author_session_jsonl` buscaba el `source_jsonl` sólo como quedó escrito, así que al pasar Codex el rollout a `.jsonl.zst` el handoff salía marcado como viejo. Ahora prueba primero el path declarado y después el mismo con `.zst`, que conserva el mtime.
-||||||| parent of 5dd5f60 (docs: date the evolution notes and close two finished backlog entries)
 - [x] **`lh status memory` ya no lista subdirectorios del store como proyectos** — filas como `insights` y `2026-08`; lo cerró #607 (`core/memory_store.py:store_memory_dirs`).
 - [x] **El opt-in del PRJ quedó sin objeto** — ADR-072 sacó el snapshot que escribía el worker, así que no hay marker que agregar.
 - [x] **El ingest lee los rollouts que Codex comprime a `.jsonl.zst` (2026-12-22)** — 1.216 rollouts quedaban fuera y 68 sesiones seguían `unknown_model` después de sumar sus tarifas. `agents/transcript_files.py` abre las dos formas y le saca el nombre a la sesión para los lectores que reciben rollouts de Codex, con `backports.zstd` hasta Python 3.13 y la stdlib desde 3.14. Medido sobre una copia de la base: las 68 toman precio y `effort`, los tokens suman igual y no aparece ninguna fila nueva; los 30 comprimidos sin fila no registran uso (`codex-evidence.md` §5.6). Cada ingest relee todo: pasó de 34 a 68 s de reloj (20 a 32 s de CPU) en ese host.
