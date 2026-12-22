@@ -211,3 +211,33 @@ def test_status_tokens_filters_by_host(home_dir: Path) -> None:
 
     assert result.exit_code == 0
     assert "9.0" not in result.stdout
+
+
+def test_status_tokens_groups_and_filters_by_effort(home_dir: Path) -> None:
+    import json
+
+    _setup_config(home_dir)
+    from lazy_harness.monitoring.db import MetricsDB
+
+    db = MetricsDB(home_dir / ".local" / "share" / "lazy-harness" / "metrics.db")
+    row = {"date": "2026-12-22", "model": "m", "project": "p", "cost": 1.0}
+    try:
+        db.upsert_stats(
+            [
+                {**row, "session": "a", "effort": "medium"},
+                {**row, "session": "b", "effort": "high"},
+                {**row, "session": "c"},
+            ]
+        )
+    finally:
+        db.close()
+
+    args = ["status", "tokens", "--period", "all", "--by", "effort", "--json"]
+    everything = CliRunner().invoke(cli, args)
+    only_high = CliRunner().invoke(cli, [*args, "--effort", "high"])
+
+    def keys(output: str) -> list[str]:
+        return [g["key"]["effort"] for g in json.loads(output)["groups"]]
+
+    assert keys(everything.stdout) == ["high", "medium", "unknown"]
+    assert keys(only_high.stdout) == ["high"]

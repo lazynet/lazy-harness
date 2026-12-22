@@ -551,6 +551,9 @@ class TranscriptEvent:
     names it. `None` where the transcript does not disclose it — which is a
     different fact from a model named `unknown`, and metering keeps them
     apart."""
+    effort: str | None = None
+    """token_usage: the reasoning effort the turn ran at, in the provider's own
+    word for it. `None` where the transcript does not say."""
     message_id: str | None = None
     """The provider's own stable id for the turn, where it has one. Distinct
     from `tool_use_id`, which pairs a call with its result: a consumer deduping

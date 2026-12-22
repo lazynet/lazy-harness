@@ -20,6 +20,7 @@ DIMENSIONS = (
     "host",
     "workload",
     "agent",
+    "effort",
     "day",
     "week",
     "month",
@@ -154,7 +155,7 @@ class Aggregation:
 # `workload` reads "unknown" when unset rather than blank: an empty cell in the
 # table renders as a rendering bug, and an unlabelled run is genuinely one whose
 # caller we cannot name.
-_STRING_DIMENSIONS = ("profile", "project", "model", "host", "workload", "agent")
+_STRING_DIMENSIONS = ("profile", "project", "model", "host", "workload", "agent", "effort")
 
 
 def _dimension_value(row: dict[str, Any], dimension: str) -> str:

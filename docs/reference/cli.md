@@ -970,13 +970,14 @@ lh status tokens --by model --period month
 
 | Flag | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `--by` | `profile` `project` `model` `host` `workload` `agent` `day` `week` `month` | `project` + `model` | Repeatable. Flag order is column order. |
+| `--by` | `profile` `project` `model` `host` `workload` `agent` `effort` `day` `week` `month` | `project` + `model` | Repeatable. Flag order is column order. |
 | `--period` | `today` `week` `month` `all`, `<N>d`, `YYYY-MM`, `YYYY-MM-DD` | `month` | `week` and `<N>d` are rolling windows ending today. |
 | `--profile` | any string | — | Case-insensitive substring filter. |
 | `--model` | any string | — | Case-insensitive substring filter. |
 | `--project` | any string | — | Case-insensitive substring filter. |
 | `--host` | any string | — | Case-insensitive substring filter. |
 | `--workload` | any string | — | Case-insensitive substring filter. |
+| `--effort` | any string | — | Case-insensitive substring filter. |
 | `--json` | flag | off | Emits the aggregation instead of the table. |
 
 Each `--by` adds a grouping column, so `--by month --by profile` gives one row

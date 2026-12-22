@@ -604,3 +604,22 @@ def test_the_project_comes_from_the_encoded_directory_name(tmp_path: Path) -> No
     path.write_text("")
 
     assert ClaudeCodeAdapter().session_identity(path).project == "demo"
+
+
+def test_a_usage_event_carries_the_effort_the_turn_ran_at(tmp_path: Path) -> None:
+    """Claude Code writes it on the line, beside `message` rather than in it."""
+    from lazy_harness.agents.base import Signal
+
+    usage = {"usage": {"input_tokens": 5}}
+    path = tmp_path / "s.jsonl"
+    path.write_text(
+        _lines(
+            {"type": "assistant", "message": usage, "effort": "medium"},
+            {"type": "assistant", "message": usage},
+            {"type": "assistant", "message": usage, "effort": 3},
+            {"type": "assistant", "message": usage, "effort": ""},
+        )
+    )
+
+    efforts = [e.effort for e in _by_signal(path, Signal.TOKEN_USAGE)]
+    assert efforts == ["medium", None, None, None]

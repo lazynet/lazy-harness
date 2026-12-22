@@ -941,3 +941,24 @@ def test_an_unreadable_rollout_still_yields_an_identity(tmp_path: Path) -> None:
 
     identity = _reader().session_identity(path)
     assert (identity.session_id, identity.project) == (uuid, None)
+
+
+def test_the_effort_comes_from_the_same_turn_context_as_the_model(tmp_path: Path) -> None:
+    """A context that names no effort clears it: the previous one described
+    another turn, and carrying it on would report a level nobody declared."""
+    from lazy_harness.agents.base import Signal
+
+    first, second, third = _turn_context("a"), _turn_context("a"), _turn_context("a")
+    first["payload"]["effort"] = "medium"
+    second["payload"]["effort"] = "high"
+    path = _write(
+        tmp_path,
+        first,
+        _usage_record(response_id="r1", input_tokens=1),
+        second,
+        _usage_record(response_id="r2", input_tokens=1),
+        third,
+        _usage_record(response_id="r3", input_tokens=1),
+    )
+
+    assert [e.effort for e in _by_signal(path, Signal.TOKEN_USAGE)] == ["medium", "high", None]

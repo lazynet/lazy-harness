@@ -1081,6 +1081,7 @@ class ClaudeCodeAdapter:
         usage = message.get("usage")
         if isinstance(usage, dict):
             cache_5m, cache_1h = _cache_creation_split(usage)
+            effort = entry.get("effort")
             yield TranscriptEvent(
                 signal=Signal.TOKEN_USAGE,
                 timestamp=when,
@@ -1096,6 +1097,7 @@ class ClaudeCodeAdapter:
                     cache_creation_1h_tokens=cache_1h,
                 ),
                 model=model,
+                effort=effort if isinstance(effort, str) and effort else None,
                 message_id=message_id,
                 raw=entry,
             )

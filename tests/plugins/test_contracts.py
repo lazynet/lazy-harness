@@ -60,8 +60,8 @@ def test_metric_event_json_roundtrip() -> None:
     assert restored == event
 
 
-def test_schema_version_is_int_four() -> None:
-    assert METRIC_EVENT_SCHEMA_VERSION == 4
+def test_schema_version_is_int_five() -> None:
+    assert METRIC_EVENT_SCHEMA_VERSION == 5
     assert isinstance(METRIC_EVENT_SCHEMA_VERSION, int)
 
 
@@ -332,8 +332,10 @@ def test_to_dict_names_match_the_receiver_columns() -> None:
         cost=0.0,
         host="agents",
         workload="vault-pass",
+        effort="medium",
     )
     payload = event.to_dict()
+    assert payload["effort"] == "medium"
     assert payload["host"] == "agents"
     assert payload["workload"] == "vault-pass"
 
@@ -380,3 +382,27 @@ def test_metrics_sink_is_structural_protocol() -> None:
     sink: MetricsSink = _FakeSink()
     assert sink.name == "fake"
     assert sink.write.__name__ == "write"
+
+
+def test_from_dict_loads_a_v4_payload_without_an_effort() -> None:
+    """Pending outbox rows are v4 JSON on the day of the upgrade."""
+    payload = MetricEvent(
+        event_id="e",
+        schema_version=4,
+        user_id="u",
+        tenant_id="t",
+        profile="p",
+        session="s",
+        model="m",
+        project="p",
+        date="2026-12-22",
+        input_tokens=1,
+        output_tokens=1,
+        cache_read=0,
+        cache_create=0,
+        cost=0.0,
+        effort="medium",
+    ).to_dict()
+    del payload["effort"]
+
+    assert MetricEvent.from_dict(payload).effort == ""

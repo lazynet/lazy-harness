@@ -13,7 +13,10 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
-METRIC_EVENT_SCHEMA_VERSION: int = 4
+METRIC_EVENT_SCHEMA_VERSION: int = 5
+
+MIXED_EFFORT = "mixed"
+"""`MetricEvent.effort` for a row whose turns ran at more than one level."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +58,9 @@ class MetricEvent:
     api_equivalent_cost: float | None = None
     api_equivalent_status: str | None = None
     api_price_basis: dict[str, str] | None = None
+    # v5 (ADR-074): the reasoning effort the row's turns ran at, `MIXED_EFFORT`
+    # when they disagree, empty when no transcript line named one.
+    effort: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

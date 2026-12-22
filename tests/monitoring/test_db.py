@@ -1328,3 +1328,50 @@ def test_a_reingest_after_rename_produces_no_second_row_for_the_session(tmp_path
         assert rows["n"] == 1
     finally:
         db.close()
+
+
+@pytest.mark.parametrize("writer", ["event", "upsert_stats", "insert_stats"])
+def test_every_writer_stores_the_effort_and_a_v4_replay_keeps_it(
+    tmp_path: Path, writer: str
+) -> None:
+    db = MetricsDB(tmp_path / "m.db")
+    try:
+        if writer == "event":
+            db.upsert_event(_event(effort="medium"))
+        else:
+            getattr(db, writer)(
+                [
+                    {
+                        "session": "s1",
+                        "date": "2026-08-31",
+                        "model": "sonnet",
+                        "profile": "lazy",
+                        "billed_cost": 1.0,
+                        "effort": "medium",
+                    }
+                ]
+            )
+        stored = db.query_stats(period="all")[0]["effort"]
+        db.upsert_event(_event(schema_version=4))
+        (row,) = db.query_stats(period="all")
+    finally:
+        db.close()
+
+    assert stored == "medium"
+    assert row["effort"] == "medium"
+
+
+def test_migration_adds_effort_to_a_v4_db_without_inventing_a_level(tmp_path: Path) -> None:
+    path = tmp_path / "v4.db"
+    db = MetricsDB(path)
+    db.upsert_event(_event(schema_version=4))
+    db._conn.execute("ALTER TABLE session_stats DROP COLUMN effort")
+    db._conn.commit()
+    db.close()
+
+    db = MetricsDB(path)
+    try:
+        (row,) = db.query_stats(period="all")
+    finally:
+        db.close()
+    assert row["effort"] == ""
